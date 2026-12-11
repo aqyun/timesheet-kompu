@@ -1,30 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import {
   CalendarDays,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  ExternalLink,
-  Eye,
-  Pencil,
-  Plus,
-  Trash2
+  Plus
 } from 'lucide-react';
 import {
   DivisionId,
   LogStatus,
   STATUS_META,
-  getDivisionById,
   getTeamById
 } from '../data/organization';
 import { getTodayIso } from '../data/seedLogs';
-import {
-  ActiveActor,
-  canApproveLog,
-  canDeleteLog,
-  canEditLog
-} from '../utils/rbacLogic';
+import type { ActiveActor } from '../utils/rbacLogic';
 import {
   TimeLogEntry,
   buildMonthCalendarGrid,
@@ -49,15 +37,22 @@ interface CalendarLogViewProps {
   onDeleteLog: (log: TimeLogEntry) => void;
 }
 
+const CALENDAR_STATUS_ACCENT: Record<TimeLogEntry['status'], string> = {
+  disetujui: 'before:bg-emerald-500',
+  diajukan: 'before:bg-amber-400',
+  revisi: 'before:bg-rose-500',
+  draf: 'before:bg-neutral-300 dark:before:bg-slate-600'
+};
+
 const WEEKDAY_HEADERS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 const DIVISION_BAR_STYLE: Record<DivisionId, string> = {
   'bagian-1':
-    'bg-blue-50/90 dark:bg-blue-500/15 text-blue-900 dark:text-blue-200 border border-blue-200/70 dark:border-blue-500/25',
+    'bg-brand-100 dark:bg-brand-500/25 text-brand-900 dark:text-brand-100 border-l-[3px] border-brand-500',
   'bagian-2':
-    'bg-emerald-50/90 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border border-emerald-200/70 dark:border-emerald-500/25',
+    'bg-emerald-100 dark:bg-emerald-500/25 text-emerald-900 dark:text-emerald-100 border-l-[3px] border-emerald-500',
   'subbag-tu':
-    'bg-amber-50/90 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-200/70 dark:border-amber-500/25'
+    'bg-amber-100 dark:bg-amber-500/25 text-amber-900 dark:text-amber-100 border-l-[3px] border-amber-500'
 };
 
 export function CalendarLogView({
@@ -224,7 +219,7 @@ export function CalendarLogView({
             </button>
           </div>
 
-          <div className="inline-flex items-center gap-1 bg-white dark:bg-[#11151E] border border-neutral-200/90 dark:border-slate-800 rounded-xl p-1">
+          <div className="inline-flex items-center gap-1 bg-white dark:bg-night-900 border border-neutral-200/90 dark:border-slate-800 rounded-xl p-1">
             <button
               type="button"
               onClick={handlePrev}
@@ -249,7 +244,7 @@ export function CalendarLogView({
           <button
             type="button"
             onClick={handleJumpToday}
-            className="px-3 py-2 text-xs font-medium text-neutral-700 dark:text-slate-200 bg-white dark:bg-[#11151E] border border-neutral-200/90 dark:border-slate-800 rounded-xl hover:bg-neutral-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="px-3 py-2 text-xs font-medium text-neutral-700 dark:text-slate-200 bg-white dark:bg-night-900 border border-neutral-200/90 dark:border-slate-800 rounded-xl hover:bg-neutral-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
           >
             Hari Ini
           </button>
@@ -257,7 +252,7 @@ export function CalendarLogView({
       </div>
 
       {/* Division Filter Bar + Color Legend */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#11151E] border border-neutral-200/80 dark:border-slate-800 rounded-2xl px-4 py-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-night-900 border border-neutral-200/80 dark:border-slate-800 rounded-2xl px-4 py-3">
         <div
           role="group"
           aria-label="Filter bagian pada kalender"
@@ -266,8 +261,8 @@ export function CalendarLogView({
           {(
             [
               { id: 'all', label: 'Seluruh Biro' },
-              { id: 'bagian-1', label: 'Bagian PPP (4 Tim)' },
-              { id: 'bagian-2', label: 'Bagian PDHM (4 Tim)' },
+              { id: 'bagian-1', label: 'Bagian PPP' },
+              { id: 'bagian-2', label: 'Bagian PDHM' },
               { id: 'subbag-tu', label: 'Subbagian TU' }
             ] as const
           ).map((item) => {
@@ -279,7 +274,7 @@ export function CalendarLogView({
                 onClick={() => setDivisionFilter(item.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#007AFF] text-white'
+                    ? 'bg-brand-gradient text-white'
                     : 'text-neutral-600 dark:text-slate-400 hover:bg-neutral-100 dark:hover:bg-slate-800 hover:text-neutral-950 dark:hover:text-white'
                 }`}
               >
@@ -291,7 +286,7 @@ export function CalendarLogView({
 
         <div className="flex flex-wrap items-center gap-4 text-[11px] text-neutral-500 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-blue-500/80" aria-hidden="true" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-brand-500/80" aria-hidden="true" />
             <span>Bagian PPP</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -307,20 +302,20 @@ export function CalendarLogView({
 
       {/* Month Mode: Grid + Day Inspector Side Panel */}
       {mode === 'month' ? (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
           {/* Calendar Grid */}
           <section
             aria-label="Kalender bulanan log harian"
-            className="xl:col-span-8 bg-white dark:bg-[#11151E] border border-neutral-200/80 dark:border-slate-800 rounded-2xl overflow-hidden"
+            className="xl:col-span-8 bg-white dark:bg-night-900 border border-neutral-300/80 dark:border-slate-700 rounded-2xl overflow-hidden shadow-[0_4px_20px_-8px_rgba(16,24,64,0.14)]"
           >
-            <div className="grid grid-cols-7 border-b border-neutral-200/80 dark:border-slate-800 bg-neutral-50/80 dark:bg-slate-900/60">
+            <div className="grid grid-cols-7 border-b border-brand-200/80 dark:border-slate-700 bg-brand-50 dark:bg-brand-500/10">
               {WEEKDAY_HEADERS.map((day, idx) => (
                 <div
                   key={day}
                   className={`py-2.5 px-2 text-center text-[11px] font-semibold tracking-wide ${
                     idx >= 5
-                      ? 'text-neutral-400 dark:text-slate-500'
-                      : 'text-neutral-600 dark:text-slate-300'
+                      ? 'text-rose-500 dark:text-rose-300'
+                      : 'text-brand-700 dark:text-brand-200'
                   }`}
                 >
                   {day}
@@ -328,9 +323,10 @@ export function CalendarLogView({
               ))}
             </div>
 
-            <div className="grid grid-cols-7 divide-x divide-y divide-neutral-100 dark:divide-slate-800/90">
-              {monthCells.map((cell) => {
+            <div className="grid grid-cols-7 divide-x divide-y divide-neutral-200 dark:divide-slate-700/80">
+              {monthCells.map((cell, cellIndex) => {
                 const isSelected = cell.dateIso === selectedDateIso;
+                const isWeekend = cellIndex % 7 >= 5;
                 return (
                   <button
                     key={cell.dateIso}
@@ -338,30 +334,34 @@ export function CalendarLogView({
                     onClick={() => handleSelectDate(cell.dateIso)}
                     aria-label={`${formatDateLongId(cell.dateIso)}: ${cell.logs.length} log, ${formatHoursId(cell.totalHours)} jam`}
                     aria-pressed={isSelected}
-                    className={`min-h-[86px] sm:min-h-[112px] p-1.5 sm:p-2 text-left flex flex-col justify-between transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#007AFF] ${
+                    className={`min-h-[86px] sm:min-h-[112px] p-1.5 sm:p-2 text-left flex flex-col justify-between transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-brand-500 ${
                       isSelected
-                        ? 'bg-blue-50/60 dark:bg-blue-500/10 ring-1 ring-inset ring-[#007AFF]'
+                        ? 'bg-brand-50/60 dark:bg-brand-500/10 ring-1 ring-inset ring-brand-500'
                         : !cell.isCurrentMonth
-                          ? 'bg-neutral-50/70 dark:bg-slate-950/40 text-neutral-400 dark:text-slate-600 hover:bg-neutral-100/70 dark:hover:bg-slate-900/60'
-                          : 'bg-white dark:bg-[#11151E] hover:bg-neutral-50/90 dark:hover:bg-slate-800/40'
+                          ? 'bg-neutral-100 dark:bg-night-950 text-neutral-400 dark:text-slate-600 hover:bg-neutral-200/60 dark:hover:bg-slate-900/60'
+                          : isWeekend
+                            ? 'bg-rose-50/40 dark:bg-rose-500/[0.04] hover:bg-brand-50/50 dark:hover:bg-brand-500/10'
+                            : 'bg-white dark:bg-night-900 hover:bg-brand-50/50 dark:hover:bg-brand-500/10'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 w-full">
                       <span
                         className={`w-6 h-6 sm:w-7 sm:h-7 shrink-0 rounded-full inline-flex items-center justify-center text-xs font-mono tabular-nums font-semibold ${
                           cell.isToday
-                            ? 'bg-[#007AFF] text-white'
+                            ? 'bg-brand-gradient text-white'
                             : isSelected
-                              ? 'text-[#007AFF] dark:text-sky-400'
+                              ? 'text-brand-600 dark:text-brand-300'
                               : cell.isCurrentMonth
-                                ? 'text-neutral-800 dark:text-slate-200'
+                                ? isWeekend
+                                  ? 'text-rose-500 dark:text-rose-300'
+                                  : 'text-neutral-900 dark:text-white'
                                 : 'text-neutral-400 dark:text-slate-600'
                         }`}
                       >
                         {cell.dayNumber}
                       </span>
                       {cell.totalHours > 0 && (
-                        <span className="hidden sm:inline text-[11px] font-mono tabular-nums font-medium text-[#007AFF] dark:text-sky-400 whitespace-nowrap">
+                        <span className="hidden sm:inline text-[11px] font-mono tabular-nums font-medium text-brand-600 dark:text-brand-300 whitespace-nowrap">
                           {formatHoursId(cell.totalHours)}j
                         </span>
                       )}
@@ -379,7 +379,7 @@ export function CalendarLogView({
                       ))}
                       {cell.logs.length > 0 && (
                         <div className="sm:hidden flex flex-col gap-0.5 pt-1 leading-tight">
-                          <span className="text-[10px] font-mono tabular-nums font-semibold text-[#007AFF] dark:text-sky-400 truncate">
+                          <span className="text-[10px] font-mono tabular-nums font-semibold text-brand-600 dark:text-brand-300 truncate">
                             {formatHoursId(cell.totalHours)}j
                           </span>
                           <span className="text-[9px] font-mono tabular-nums text-neutral-500 dark:text-slate-400 truncate">
@@ -400,11 +400,13 @@ export function CalendarLogView({
           </section>
 
           {/* Right Day Detail Panel */}
+          {/* On wide screens the panel is pinned to the calendar's height; its log list scrolls. */}
+          <div className="xl:col-span-4 relative">
           <aside
             aria-label="Detail logbook tanggal terpilih"
-            className="xl:col-span-4 bg-white dark:bg-[#11151E] border border-neutral-200/80 dark:border-slate-800 rounded-2xl overflow-hidden xl:sticky xl:top-20"
+            className="xl:absolute xl:inset-0 flex flex-col bg-white dark:bg-night-900 border border-neutral-200/80 dark:border-slate-800 rounded-2xl overflow-hidden"
           >
-            <div className="p-5 border-b border-neutral-100 dark:border-slate-800 space-y-3">
+            <div className="shrink-0 p-5 border-b border-neutral-100 dark:border-slate-800 space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-medium text-neutral-500 dark:text-slate-400">
@@ -432,7 +434,7 @@ export function CalendarLogView({
                     divisionFilter === 'all' ? undefined : divisionFilter
                   )
                 }
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#007AFF] rounded-xl hover:bg-[#0066D6] transition-colors whitespace-nowrap"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-brand-gradient rounded-xl hover:brightness-110 transition-colors whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Catat Log Tanggal Ini</span>
@@ -450,109 +452,41 @@ export function CalendarLogView({
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-neutral-100 dark:divide-slate-800 max-h-[540px] overflow-y-auto">
+              <ul className="flex-1 min-h-0 p-2.5 space-y-1.5 max-h-[540px] xl:max-h-none overflow-y-auto">
                 {selectedDayLogs.map((log) => {
-                  const team = getTeamById(log.teamId);
-                  const division = getDivisionById(log.divisionId);
                   const statusInfo = STATUS_META[log.status];
                   return (
-                    <article key={log.id} className="p-4 space-y-2.5 hover:bg-neutral-50/70 dark:hover:bg-slate-800/30 transition-colors">
-                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-                        <span className="inline-flex items-center gap-1 text-neutral-600 dark:text-slate-300 font-medium">
-                          <Clock className="w-3 h-3 text-neutral-400" />
-                          {log.startTime}–{log.endTime} ({formatHoursId(log.durationHours)} jam)
-                        </span>
-                        <span className={`font-sans font-semibold ${statusInfo.textClass}`}>
-                          {statusInfo.label}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h3 className="text-sm font-semibold text-neutral-950 dark:text-white leading-snug">
-                          {log.outputTitle}
-                        </h3>
-                        <p className="mt-1 text-xs text-neutral-600 dark:text-slate-400 leading-relaxed line-clamp-2">
-                          {log.activityDescription}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="text-neutral-600 dark:text-slate-400 truncate">
-                          <span className="font-medium text-neutral-900 dark:text-slate-200">
-                            {log.employeeName}
-                          </span>{' '}
-                          · {team.shortName} ({division.code})
-                        </span>
-                        <span className="font-mono tabular-nums font-semibold text-[#007AFF] dark:text-sky-400 whitespace-nowrap">
-                          {log.outputQuantity} {log.outputUnit}
-                        </span>
-                      </div>
-
-                      <div className="pt-1 flex items-center justify-between gap-2">
-                        {log.evidenceUrl ? (
-                          <a
-                            href={log.evidenceUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#007AFF] dark:text-sky-400 hover:underline"
-                          >
-                            <span>Bukti Dukung</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        ) : (
-                          <span className="text-[11px] text-neutral-400 dark:text-slate-500">
-                            {log.outputCategory}
+                    <li key={log.id}>
+                      <button
+                        type="button"
+                        onClick={() => onInspectLog(log)}
+                        aria-label={`Lihat detail log ${log.outputTitle}`}
+                        className={`relative w-full text-left pl-3.5 pr-3 py-2.5 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-night-900 hover:border-brand-300 dark:hover:border-brand-500/50 hover:bg-brand-50/40 dark:hover:bg-brand-500/[0.06] transition-colors overflow-hidden before:absolute before:left-0 before:inset-y-0 before:w-1 ${CALENDAR_STATUS_ACCENT[log.status]}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono tabular-nums text-[11px] font-semibold text-neutral-500 dark:text-slate-400">
+                            {log.startTime}–{log.endTime}
                           </span>
-                        )}
-
-                        <div className="flex items-center gap-1">
-                          {canApproveLog(activeActor, log, isCloudMode) && log.status !== 'disetujui' && (
-                            <button
-                              type="button"
-                              onClick={() => onUpdateStatus(log, 'disetujui')}
-                              aria-label={`Setujui log ${log.outputTitle}`}
-                              className="px-2 py-1 text-[11px] font-medium text-white bg-[#007AFF] hover:bg-[#0066D6] rounded-lg transition-colors inline-flex items-center gap-1"
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              <span>Setujui</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => onInspectLog(log)}
-                            aria-label={`Lihat rincian log ${log.outputTitle}`}
-                            className="p-1.5 text-neutral-500 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                          {canEditLog(activeActor, log, isCloudMode) && (
-                            <button
-                              type="button"
-                              onClick={() => onEditLog(log)}
-                              aria-label={`Ubah log ${log.outputTitle}`}
-                              className="p-1.5 text-neutral-500 dark:text-slate-400 hover:text-neutral-950 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {canDeleteLog(activeActor, log, isCloudMode) && (
-                            <button
-                              type="button"
-                              onClick={() => onDeleteLog(log)}
-                              aria-label={`Hapus log ${log.outputTitle}`}
-                              className="p-1.5 text-neutral-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                          {log.status !== 'diajukan' && (
+                            <span className={`text-[10.5px] font-semibold ${statusInfo.textClass}`}>
+                              {statusInfo.label}
+                            </span>
                           )}
                         </div>
-                      </div>
-                    </article>
+                        <p className="mt-0.5 text-[13px] font-semibold text-neutral-950 dark:text-white leading-snug line-clamp-1">
+                          {log.outputTitle}
+                        </p>
+                        <p className="mt-0.5 text-[11.5px] text-neutral-500 dark:text-slate-400 truncate">
+                          {log.employeeName.split(',')[0]}
+                        </p>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </aside>
+          </div>
         </div>
       ) : (
         /* Week Mode: 7-Column Daily Logbook Timeline */
@@ -565,9 +499,9 @@ export function CalendarLogView({
             return (
               <div
                 key={day.dateIso}
-                className={`bg-white dark:bg-[#11151E] border rounded-2xl flex flex-col min-h-[320px] overflow-hidden ${
+                className={`bg-white dark:bg-night-900 border rounded-2xl flex flex-col min-h-[320px] overflow-hidden ${
                   isSelected
-                    ? 'border-[#007AFF]'
+                    ? 'border-brand-500'
                     : 'border-neutral-200/80 dark:border-slate-800'
                 }`}
               >
@@ -579,7 +513,7 @@ export function CalendarLogView({
                     <p
                       className={`text-base font-bold font-mono tabular-nums ${
                         day.isToday
-                          ? 'text-[#007AFF] dark:text-sky-400'
+                          ? 'text-brand-600 dark:text-brand-300'
                           : 'text-neutral-950 dark:text-white'
                       }`}
                     >
@@ -635,7 +569,7 @@ export function CalendarLogView({
                         divisionFilter === 'all' ? undefined : divisionFilter
                       )
                     }
-                    className="w-full py-1.5 text-[11px] font-medium text-neutral-600 dark:text-slate-400 hover:text-[#007AFF] dark:hover:text-sky-400 hover:bg-neutral-50 dark:hover:bg-slate-800/60 rounded-lg transition-colors inline-flex items-center justify-center gap-1"
+                    className="w-full py-1.5 text-[11px] font-medium text-neutral-600 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-neutral-50 dark:hover:bg-slate-800/60 rounded-lg transition-colors inline-flex items-center justify-center gap-1"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Catat</span>

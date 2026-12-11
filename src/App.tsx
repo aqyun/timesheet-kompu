@@ -23,15 +23,18 @@ import {
   canApproveLog,
   canDeleteLog,
   canEditLog,
+  canRevokeApproval,
   isApproverRole
 } from './utils/rbacLogic';
 import {
   computeBureauMetrics,
   computeUnitAggregates,
   filterTimeLogs,
+  LogAttachment,
   LogFilters,
   TimeLogEntry
 } from './utils/timesheetLogic';
+import { AttachmentApiProvider } from './components/Attachments';
 import { ActiveTab, Sidebar } from './components/Sidebar';
 import { LoginGateView } from './components/LoginGateView';
 import { OverviewView } from './components/OverviewView';
@@ -42,6 +45,7 @@ import { StructureView } from './components/StructureView';
 import { ReportsView } from './components/ReportsView';
 import { LogFormModal } from './components/LogFormModal';
 import { LogDetailModal } from './components/LogDetailModal';
+import { InterventionLogSummary } from './components/InterventionLogSummary';
 import { ChangePasswordModal } from './components/ChangePasswordModal';
 
 const THEME_STORAGE_KEY = 'logkerja_pkp_theme_v1';
@@ -203,6 +207,43 @@ export default function App() {
       return response;
     },
     [nipToken]
+  );
+
+  const loadLogActivity = useCallback(
+    async (logId: string): Promise<LogHistoryEvent[]> => {
+      const res = await authFetch(`/api/logs/${encodeURIComponent(logId)}/activity`);
+      if (!res.ok) throw new Error('Gagal memuat log aktivitas.');
+      const data = (await res.json()) as { events?: LogHistoryEvent[] };
+      return Array.isArray(data.events) ? data.events : [];
+    },
+    [authFetch]
+  );
+
+  const attachmentApi = useMemo(
+    () => ({
+      upload: async (file: File): Promise<LogAttachment> => {
+        const res = await authFetch('/api/attachments', {
+          method: 'POST',
+          headers: {
+            'Content-Type': file.type,
+            'X-File-Name': encodeURIComponent(file.name)
+          },
+          body: file
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          attachment?: LogAttachment;
+          error?: string;
+        };
+        if (!res.ok || !data.attachment) throw new Error(data.error || 'gagal diunggah');
+        return data.attachment;
+      },
+      fetchBlob: async (id: string): Promise<Blob> => {
+        const res = await authFetch(`/api/attachments/${encodeURIComponent(id)}`);
+        if (!res.ok) throw new Error('Lampiran gagal dimuat.');
+        return res.blob();
+      }
+    }),
+    [authFetch]
   );
 
   const loadServerHistory = useCallback(async (token: string) => {
@@ -443,6 +484,7 @@ export default function App() {
       outputQuantity: number;
       outputUnit: string;
       evidenceUrl: string;
+      attachmentIds: string[];
       notes: string;
       status: LogStatus;
     },
@@ -513,7 +555,13 @@ export default function App() {
     nextStatus: LogStatus,
     note?: string
   ) => {
+    const isRevokeAction = log.status === 'disetujui' && nextStatus === 'diajukan';
     const isApprovalAction = nextStatus === 'disetujui' || nextStatus === 'revisi';
+    if (isRevokeAction && !canRevokeApproval(activeActor, log, false)) {
+      showNotice('error', 'Akses ditolak. Persetujuan hanya dapat dibatalkan oleh pimpinan yang berwenang ACC.');
+      return;
+    }
+
     if (isApprovalAction && !canApproveLog(activeActor, log, false)) {
       showNotice(
         'error',
@@ -522,7 +570,7 @@ export default function App() {
       return;
     }
 
-    if (!isApprovalAction && !canEditLog(activeActor, log, false)) {
+    if (!isRevokeAction && !isApprovalAction && !canEditLog(activeActor, log, false)) {
       showNotice('error', 'Anda tidak memiliki izin mengubah status log ini.');
       return;
     }
@@ -539,11 +587,12 @@ export default function App() {
       setLogs((prev) => prev.map((item) => (item.id === log.id ? data.log! : item)));
       void loadServerHistory(nipToken);
 
-      const statusText =
-        nextStatus === 'disetujui'
+      const statusText = isRevokeAction
+        ? `Persetujuan log "${log.outputTitle}" dibatalkan. Log kembali menunggu persetujuan.`
+        : nextStatus === 'disetujui'
           ? `Log "${log.outputTitle}" telah disetujui (ACC).`
           : nextStatus === 'revisi'
-            ? `Log "${log.outputTitle}" ditandai Perlu Revisi.`
+            ? `Log "${log.outputTitle}" ditandai Perlu Intervensi.`
             : `Log "${log.outputTitle}" berhasil diajukan untuk ACC.`;
       showNotice('success', statusText);
     } catch (err) {
@@ -636,7 +685,8 @@ export default function App() {
     : mySubmissionHistory.length;
 
   return (
-    <div className="min-h-screen flex bg-[#FCFCFD] dark:bg-[#0B0E14] text-neutral-900 dark:text-slate-100 transition-colors duration-200">
+    <AttachmentApiProvider api={attachmentApi}>
+    <div className="min-h-screen flex bg-canvas dark:bg-night-950 text-neutral-900 dark:text-slate-100 transition-colors duration-200">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -657,7 +707,7 @@ export default function App() {
 
       <div className="flex-1 flex flex-col min-w-0">
         {/* Airy Top Bar */}
-        <header className="h-14 bg-white/85 dark:bg-[#0B0E14]/85 backdrop-blur-md border-b border-neutral-200/75 dark:border-slate-800/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-14 bg-white/85 dark:bg-night-950/85 backdrop-blur-md border-b border-neutral-200/75 dark:border-slate-800/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -700,7 +750,7 @@ export default function App() {
                 }
               }}
               placeholder="Cari log, pegawai, atau output..."
-              className="w-full pl-8 pr-11 py-1.5 text-xs bg-neutral-100/80 dark:bg-slate-900/90 border border-neutral-200/70 dark:border-slate-800 rounded-xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-[#007AFF] transition-colors"
+              className="w-full pl-8 pr-11 py-1.5 text-xs bg-neutral-100/80 dark:bg-slate-900/90 border border-neutral-200/70 dark:border-slate-800 rounded-xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-brand-500 transition-colors"
             />
             <span
               aria-hidden="true"
@@ -714,7 +764,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleOpenNewLog()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007AFF]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-brand-gradient hover:brightness-110 rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Catat Log</span>
@@ -773,11 +823,11 @@ export default function App() {
                 {[1, 2, 3].map((n) => (
                   <div
                     key={n}
-                    className="h-28 bg-white dark:bg-[#11151E] border border-neutral-200 dark:border-slate-800 rounded-2xl"
+                    className="h-28 bg-white dark:bg-night-900 border border-neutral-200 dark:border-slate-800 rounded-2xl"
                   />
                 ))}
               </div>
-              <div className="h-72 bg-white dark:bg-[#11151E] border border-neutral-200 dark:border-slate-800 rounded-2xl" />
+              <div className="h-72 bg-white dark:bg-night-900 border border-neutral-200 dark:border-slate-800 rounded-2xl" />
             </div>
           ) : (
             <motion.div
@@ -835,6 +885,7 @@ export default function App() {
                   onUpdateStatus={handleUpdateStatus}
                   onDeleteLog={handleDeleteLog}
                   onOpenNewLog={(workDate) => handleOpenNewLog({ workDate })}
+                  loadActivity={loadLogActivity}
                 />
               )}
 
@@ -897,10 +948,12 @@ export default function App() {
       <LogDetailModal
         log={inspectingLog}
         canApprove={inspectingLog ? canApproveLog(activeActor, inspectingLog, false) : false}
+        canRevoke={inspectingLog ? canRevokeApproval(activeActor, inspectingLog, false) : false}
         canEdit={inspectingLog ? canEditLog(activeActor, inspectingLog, false) : false}
         onClose={() => setInspectingLogId(null)}
         onEdit={handleEditLog}
         onUpdateStatus={handleUpdateStatus}
+        loadActivity={loadLogActivity}
       />
 
       {/* Change Password Modal */}
@@ -926,34 +979,33 @@ export default function App() {
             onClick={() => setRevisionTargetLog(null)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-full max-w-md bg-white dark:bg-[#11151E] border border-neutral-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div className="relative z-10 w-full max-w-lg max-h-full flex flex-col bg-white dark:bg-night-900 border border-neutral-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div className="shrink-0 px-5 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <RotateCcw className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
                 <h2
                   id="revision-dialog-title"
                   className="text-sm font-bold text-neutral-950 dark:text-white truncate"
                 >
-                  Catatan Permintaan Revisi
+                  Catatan Permintaan Intervensi
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setRevisionTargetLog(null)}
-                aria-label="Tutup dialog revisi"
+                aria-label="Tutup dialog intervensi"
                 className="p-1 text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleConfirmRevision} className="p-5 space-y-4">
-              <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-neutral-900 dark:text-white">
-                  {revisionTargetLog.outputTitle}
+            <form onSubmit={handleConfirmRevision} className="flex flex-col min-h-0">
+              <div className="min-h-0 overflow-y-auto p-5 space-y-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-slate-500 mb-1.5">
+                  Kegiatan yang akan diintervensi
                 </p>
-                <p className="text-[11px] text-neutral-500 dark:text-slate-400">
-                  Pegawai: {revisionTargetLog.employeeName} · {revisionTargetLog.workDate}
-                </p>
+                <InterventionLogSummary log={revisionTargetLog} />
               </div>
               <div>
                 <label
@@ -969,10 +1021,11 @@ export default function App() {
                   value={revisionNote}
                   onChange={(e) => setRevisionNote(e.target.value)}
                   placeholder="Contoh: Mohon lengkapi tautan bukti dukung dan rincian volume output."
-                  className="w-full px-3.5 py-2.5 text-sm bg-neutral-50 dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-xl text-neutral-950 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                  className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-xl text-neutral-950 dark:text-white focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:focus:ring-rose-500/20"
                 />
               </div>
-              <div className="flex items-center justify-end gap-2">
+              </div>
+              <div className="shrink-0 px-5 py-3 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setRevisionTargetLog(null)}
@@ -983,9 +1036,9 @@ export default function App() {
                 <button
                   type="submit"
                   disabled={isSubmittingRevision}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-full transition-colors disabled:opacity-60"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-full transition-colors disabled:opacity-60"
                 >
-                  {isSubmittingRevision ? 'Mengirim...' : 'Kirim Permintaan Revisi'}
+                  {isSubmittingRevision ? 'Mengirim...' : 'Kirim Intervensi'}
                 </button>
               </div>
             </form>
@@ -993,5 +1046,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </AttachmentApiProvider>
   );
 }

@@ -8,10 +8,12 @@ import {
   Eye,
   FilePlus2,
   History,
+  Pencil,
   RotateCcw,
   Search,
   Send,
-  ShieldCheck
+  ShieldCheck,
+  Undo2
 } from 'lucide-react';
 import { getDivisionById, getTeamById } from '../data/organization';
 import { getTodayIso } from '../data/seedLogs';
@@ -19,6 +21,7 @@ import {
   formatTimestampTimeId,
   groupHistoryByDateOrdered,
   HISTORY_ACTION_META,
+  countSubmittedLogs,
   HistoryActionType,
   LogHistoryEvent
 } from '../utils/historyLogic';
@@ -35,7 +38,7 @@ interface HistoryViewProps {
 }
 
 type HistoryScopeTab = 'submissions' | 'approvals';
-type ActionFilter = 'all' | 'diajukan' | 'disetujui' | 'revisi';
+type ActionFilter = 'all' | 'diajukan' | 'disetujui' | 'revisi' | 'dibatalkan';
 
 export function HistoryView({
   activeActor,
@@ -70,7 +73,10 @@ export function HistoryView({
     return activeEvents.filter((ev) => {
       if (actionFilter !== 'all') {
         if (actionFilter === 'diajukan') {
-          if (ev.action !== 'diajukan' && ev.action !== 'dibuat' && ev.action !== 'diubah') {
+          if (ev.action !== 'diajukan' &&
+            ev.action !== 'dibuat' &&
+            ev.action !== 'diubah' &&
+            ev.action !== 'direvisi') {
             return false;
           }
         } else if (ev.action !== actionFilter) {
@@ -92,9 +98,7 @@ export function HistoryView({
   );
 
   const summaryCounts = useMemo(() => {
-    const submitted = activeEvents.filter(
-      (e) => e.action === 'diajukan' || e.action === 'dibuat'
-    ).length;
+    const submitted = countSubmittedLogs(activeEvents);
     const approved = activeEvents.filter((e) => e.action === 'disetujui').length;
     const revised = activeEvents.filter((e) => e.action === 'revisi').length;
     return {
@@ -115,6 +119,10 @@ export function HistoryView({
         return <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />;
       case 'revisi':
         return <RotateCcw className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />;
+      case 'dibatalkan':
+        return <Undo2 className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />;
+      case 'direvisi':
+        return <Pencil className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />;
       case 'diajukan':
         return <Send className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />;
       default:
@@ -127,13 +135,15 @@ export function HistoryView({
       ? [
           { id: 'all', label: 'Semua' },
           { id: 'disetujui', label: 'Disetujui (ACC)' },
-          { id: 'revisi', label: 'Perlu Revisi' }
+          { id: 'revisi', label: 'Perlu Intervensi' },
+          { id: 'dibatalkan', label: 'Batal Setuju' }
         ]
       : [
           { id: 'all', label: 'Semua' },
           { id: 'diajukan', label: 'Pengajuan' },
           { id: 'disetujui', label: 'Disetujui (ACC)' },
-          { id: 'revisi', label: 'Perlu Revisi' }
+          { id: 'revisi', label: 'Perlu Intervensi' },
+          { id: 'dibatalkan', label: 'Batal Setuju' }
         ];
 
   return (
@@ -146,7 +156,7 @@ export function HistoryView({
           </h1>
           <p className="text-sm text-neutral-500 dark:text-slate-400 mt-1">
             {effectiveScope === 'approvals'
-              ? `Catatan seluruh keputusan ACC dan permintaan revisi yang diberikan oleh ${activeActor.nama} dikelompokkan per tanggal.`
+              ? `Catatan seluruh keputusan ACC dan permintaan intervensi yang diberikan oleh ${activeActor.nama} dikelompokkan per tanggal.`
               : `Jejak pengajuan log harian, pembaruan, dan hasil ACC untuk ${activeActor.nama} dikelompokkan per tanggal.`}
           </p>
         </div>
@@ -167,7 +177,7 @@ export function HistoryView({
               }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 effectiveScope === 'submissions'
-                  ? 'bg-white dark:bg-[#161D2A] text-neutral-950 dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  ? 'bg-white dark:bg-night-850 text-neutral-950 dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                   : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
               }`}
             >
@@ -186,11 +196,11 @@ export function HistoryView({
               }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 effectiveScope === 'approvals'
-                  ? 'bg-white dark:bg-[#161D2A] text-neutral-950 dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                  ? 'bg-white dark:bg-night-850 text-neutral-950 dark:text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                   : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
               }`}
             >
-              Riwayat ACC & Revisi{' '}
+              Riwayat ACC & Intervensi{' '}
               <span className="font-mono tabular-nums text-[11px] opacity-75 ml-1">
                 {myApprovals.length}
               </span>
@@ -201,9 +211,9 @@ export function HistoryView({
 
       {/* Compact Metric Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-4">
+        <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-4">
           <p className="text-xs font-medium text-neutral-500 dark:text-slate-400">
-            {effectiveScope === 'approvals' ? 'Total Keputusan ACC / Revisi' : 'Total Aktivitas Pengajuan'}
+            {effectiveScope === 'approvals' ? 'Total Keputusan ACC / Intervensi' : 'Total Aktivitas Pengajuan'}
           </p>
           <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-neutral-950 dark:text-white">
             {summaryCounts.total}
@@ -213,7 +223,7 @@ export function HistoryView({
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-4">
+        <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-4">
           <p className="text-xs font-medium text-neutral-500 dark:text-slate-400">
             {effectiveScope === 'approvals' ? 'Disetujui (ACC)' : 'Pengajuan Disetujui (ACC)'}
           </p>
@@ -227,9 +237,9 @@ export function HistoryView({
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-4">
+        <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-4">
           <p className="text-xs font-medium text-neutral-500 dark:text-slate-400">
-            {effectiveScope === 'approvals' ? 'Permintaan Revisi' : 'Revisi / Menunggu ACC'}
+            {effectiveScope === 'approvals' ? 'Permintaan Intervensi' : 'Intervensi / Menunggu ACC'}
           </p>
           <p className="mt-1.5 text-2xl font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">
             {effectiveScope === 'approvals' ? summaryCounts.revised : summaryCounts.submitted}
@@ -237,13 +247,13 @@ export function HistoryView({
           <p className="mt-1 text-[11px] text-neutral-500 dark:text-slate-400">
             {effectiveScope === 'approvals'
               ? 'Log dikembalikan untuk perbaikan'
-              : `${summaryCounts.revised} catatan perlu revisi`}
+              : `${summaryCounts.revised} catatan perlu intervensi`}
           </p>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search
             className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -255,10 +265,10 @@ export function HistoryView({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               effectiveScope === 'approvals'
-                ? 'Cari nama pegawai, judul output, atau catatan revisi...'
+                ? 'Cari nama pegawai, judul output, atau catatan intervensi...'
                 : 'Cari judul output, tanggal, atau catatan verifikasi...'
             }
-            className="w-full pl-9 pr-3.5 py-2 text-xs bg-neutral-50 dark:bg-slate-900 border border-neutral-200/90 dark:border-slate-800 rounded-xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#007AFF]"
+            className="w-full pl-9 pr-3.5 py-2 text-xs bg-neutral-50 dark:bg-slate-900 border border-neutral-200/90 dark:border-slate-800 rounded-xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-brand-500"
           />
         </div>
 
@@ -285,7 +295,7 @@ export function HistoryView({
 
       {/* Per-Date Grouped History Timeline */}
       {groupedByDate.length === 0 ? (
-        <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-10 text-center space-y-3">
+        <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-10 text-center space-y-3">
           <div className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-slate-800 text-neutral-500 dark:text-slate-400 inline-flex items-center justify-center mx-auto">
             {effectiveScope === 'approvals' ? (
               <ShieldCheck className="w-5 h-5" />
@@ -296,20 +306,20 @@ export function HistoryView({
           <div className="space-y-1 max-w-md mx-auto">
             <h2 className="text-sm font-semibold text-neutral-900 dark:text-white">
               {effectiveScope === 'approvals'
-                ? 'Belum ada riwayat ACC atau revisi yang sesuai'
+                ? 'Belum ada riwayat ACC atau intervensi yang sesuai'
                 : 'Belum ada riwayat pengajuan log yang sesuai'}
             </h2>
             <p className="text-xs text-neutral-500 dark:text-slate-400 leading-relaxed">
               {effectiveScope === 'approvals'
-                ? 'Setiap kali Anda menyetujui (ACC) atau meminta revisi log anggota, riwayat keputusannya akan langsung tercatat per tanggal di halaman ini.'
-                : 'Setiap log harian yang Anda ajukan serta tanggapan ACC atau revisi dari pimpinan akan otomatis tampil berurutan per tanggal di sini.'}
+                ? 'Setiap kali Anda menyetujui (ACC) atau meminta intervensi log anggota, riwayat keputusannya akan langsung tercatat per tanggal di halaman ini.'
+                : 'Setiap log harian yang Anda ajukan serta tanggapan ACC atau intervensi dari pimpinan akan otomatis tampil berurutan per tanggal di sini.'}
             </p>
           </div>
           {effectiveScope === 'submissions' && (
             <button
               type="button"
               onClick={onNewLog}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] rounded-full transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-brand-gradient hover:brightness-110 rounded-full transition-colors"
             >
               <FilePlus2 className="w-3.5 h-3.5" />
               <span>Catat Log Harian</span>
@@ -324,14 +334,14 @@ export function HistoryView({
               <section
                 key={group.dateIso}
                 aria-label={`Riwayat tanggal ${group.dateLabel}`}
-                className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+                className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
               >
                 {/* Date Group Header */}
                 <button
                   type="button"
                   onClick={() => toggleDateCollapse(group.dateIso)}
                   aria-expanded={!isCollapsed}
-                  className="w-full px-4 sm:px-5 py-3.5 bg-[#F9F9FB] dark:bg-[#141923] border-b border-neutral-200/75 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-neutral-100/70 dark:hover:bg-slate-800/60 transition-colors"
+                  className="w-full px-4 sm:px-5 py-3.5 bg-canvas dark:bg-night-850 border-b border-neutral-200/75 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-neutral-100/70 dark:hover:bg-slate-800/60 transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {isCollapsed ? (
@@ -339,12 +349,12 @@ export function HistoryView({
                     ) : (
                       <ChevronDown className="w-4 h-4 text-neutral-400 dark:text-slate-500 shrink-0" />
                     )}
-                    <CalendarDays className="w-4 h-4 text-[#007AFF] dark:text-sky-400 shrink-0" />
+                    <CalendarDays className="w-4 h-4 text-brand-600 dark:text-brand-300 shrink-0" />
                     <span className="text-sm font-semibold text-neutral-950 dark:text-white truncate">
                       {group.dateLabel}
                     </span>
                     {group.isToday && (
-                      <span className="text-[11px] font-semibold text-[#007AFF] dark:text-sky-400 whitespace-nowrap">
+                      <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-300 whitespace-nowrap">
                         · Hari Ini
                       </span>
                     )}
@@ -364,7 +374,7 @@ export function HistoryView({
                     )}
                     {group.revisionCount > 0 && (
                       <span className="text-red-700 dark:text-red-400">
-                        {group.revisionCount} revisi
+                        {group.revisionCount} intervensi
                       </span>
                     )}
                   </div>

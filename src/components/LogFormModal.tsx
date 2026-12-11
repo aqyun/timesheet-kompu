@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
+import { AttachmentPicker } from './Attachments';
+import type { LogAttachment } from '../utils/timesheetLogic';
 import {
   DIVISIONS,
   DivisionId,
@@ -26,11 +28,12 @@ import {
   TimeLogEntry,
   TimeLogFormInput,
   ValidationErrors,
-  addHoursToTime,
   calculateDurationHours,
   formatHoursId,
   validateTimeLogInput
 } from '../utils/timesheetLogic';
+import { Select } from './Select';
+import { DateInput, TimeInput } from './DateTimeInputs';
 
 interface LogFormModalProps {
   isOpen: boolean;
@@ -60,20 +63,13 @@ interface LogFormModalProps {
       outputQuantity: number;
       outputUnit: string;
       evidenceUrl: string;
+      attachmentIds: string[];
       notes: string;
       status: LogStatus;
     },
     editingId: string | null
   ) => Promise<void> | void;
 }
-
-const DURATION_PRESETS = [
-  { hours: 1, label: '1 jam' },
-  { hours: 2, label: '2 jam' },
-  { hours: 3, label: '3 jam' },
-  { hours: 4, label: '4 jam' },
-  { hours: 7.5, label: '7,5 jam' }
-];
 
 export function LogFormModal({
   isOpen,
@@ -110,10 +106,13 @@ export function LogFormModal({
     status: 'diajukan'
   });
   const [errors, setErrors] = useState<ValidationErrors>({});
+  const [attachments, setAttachments] = useState<LogAttachment[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setErrors({});
+    setAttachments(editingLog?.attachments ?? []);
     if (editingLog) {
       setForm({
         employeeName: isStaffOnly ? activeActor.nama : editingLog.employeeName,
@@ -242,14 +241,9 @@ export function LogFormModal({
     }));
   };
 
-  const handleApplyDurationPreset = (hours: number) => {
-    const nextEnd = addHoursToTime(form.startTime, hours);
-    setForm((prev) => ({ ...prev, endTime: nextEnd }));
-    if (errors.endTime) setErrors((prev) => ({ ...prev, endTime: undefined }));
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isUploading) return;
     const effectiveForm: TimeLogFormInput = isStaffOnly
       ? {
           ...form,
@@ -287,6 +281,7 @@ export function LogFormModal({
         outputQuantity: validation.parsedQuantity,
         outputUnit: effectiveForm.outputUnit.trim(),
         evidenceUrl: effectiveForm.evidenceUrl.trim(),
+        attachmentIds: attachments.map((a) => a.id),
         notes: effectiveForm.notes.trim(),
         status: allowedStatus
       },
@@ -302,17 +297,17 @@ export function LogFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="log-modal-title"
     >
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
       <motion.div
-        initial={{ x: 28, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-        className="relative z-10 bg-white dark:bg-[#0F172A] border-l border-slate-200 dark:border-slate-800 w-full max-w-xl h-full flex flex-col shadow-2xl"
+        initial={{ y: 16, scale: 0.98, opacity: 0 }}
+        animate={{ y: 0, scale: 1, opacity: 1 }}
+        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden w-full max-w-2xl max-h-full flex flex-col shadow-2xl"
       >
         {/* Drawer Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
@@ -347,7 +342,7 @@ export function LogFormModal({
               className="p-4 bg-neutral-50/90 dark:bg-slate-900/70 border border-neutral-200/80 dark:border-slate-800 rounded-xl space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#007AFF] dark:text-sky-400">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">
                   Identitas Pelaksana ({getRoleLabel(activeActor.role)})
                 </p>
                 {activeActor.nip && (
@@ -376,11 +371,11 @@ export function LogFormModal({
                 >
                   Pilih dari Daftar Pegawai Biro KP ({EMPLOYEES.length} Pegawai)
                 </label>
-                <select
+                <Select
                   id="log-employee-directory"
                   value={matchedEmployee ? String(matchedEmployee.id) : ''}
                   onChange={(e) => handleSelectDirectoryEmployee(e.target.value)}
-                  className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-[#007AFF] dark:focus:border-sky-500`}
+                  className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-500`}
                 >
                   <option value="">— Pilih pegawai untuk isi otomatis NIP &amp; unit kerja —</option>
                   <optgroup label="Pimpinan Biro & Kepala Bagian">
@@ -404,7 +399,7 @@ export function LogFormModal({
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </Select>
                 {matchedEmployee && (
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {matchedEmployee.jabatan}
@@ -435,7 +430,7 @@ export function LogFormModal({
                     className={`${fieldBase} ${
                       errors.employeeName
                         ? 'border-red-500 focus:border-red-600'
-                        : 'border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400'
                     }`}
                   />
                   {errors.employeeName && (
@@ -465,7 +460,7 @@ export function LogFormModal({
                     className={`${fieldBase} font-mono ${
                       errors.employeeNip
                         ? 'border-red-500 focus:border-red-600'
-                        : 'border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400'
                     }`}
                   />
                   {errors.employeeNip && (
@@ -485,18 +480,18 @@ export function LogFormModal({
                   >
                     Bagian / Subbagian <span className="text-red-600">*</span>
                   </label>
-                  <select
+                  <Select
                     id="log-division"
                     value={form.divisionId}
                     onChange={(e) => handleDivisionChange(e.target.value as DivisionId)}
-                    className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500`}
+                    className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400`}
                   >
                     {DIVISIONS.map((div) => (
                       <option key={div.id} value={div.id}>
                         {div.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
@@ -506,18 +501,18 @@ export function LogFormModal({
                   >
                     Tim Kerja / Unit <span className="text-red-600">*</span>
                   </label>
-                  <select
+                  <Select
                     id="log-team"
                     value={form.teamId}
                     onChange={(e) => handleTeamChange(e.target.value as TeamId)}
-                    className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500`}
+                    className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400`}
                   >
                     {teamsForDivision.map((team) => (
                       <option key={team.id} value={team.id}>
                         {team.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {errors.teamId && (
                     <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
                       {errors.teamId}
@@ -538,15 +533,14 @@ export function LogFormModal({
                 >
                   Tanggal Kerja <span className="text-red-600">*</span>
                 </label>
-                <input
+                <DateInput
                   id="log-date"
-                  type="date"
                   value={form.workDate}
                   onChange={(e) => {
                     setForm({ ...form, workDate: e.target.value });
                     if (errors.workDate) setErrors({ ...errors, workDate: undefined });
                   }}
-                  className={`${fieldBase} font-mono border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500`}
+                  className={`${fieldBase} font-mono border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400`}
                 />
                 {errors.workDate && (
                   <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
@@ -562,9 +556,8 @@ export function LogFormModal({
                 >
                   Jam Mulai <span className="text-red-600">*</span>
                 </label>
-                <input
+                <TimeInput
                   id="log-start-time"
-                  type="time"
                   value={form.startTime}
                   onChange={(e) => {
                     setForm({ ...form, startTime: e.target.value });
@@ -572,7 +565,7 @@ export function LogFormModal({
                       setErrors({ ...errors, startTime: undefined, endTime: undefined });
                     }
                   }}
-                  className={`${fieldBase} font-mono border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500`}
+                  className={`${fieldBase} font-mono border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400`}
                 />
               </div>
 
@@ -583,9 +576,8 @@ export function LogFormModal({
                 >
                   Jam Selesai <span className="text-red-600">*</span>
                 </label>
-                <input
+                <TimeInput
                   id="log-end-time"
-                  type="time"
                   value={form.endTime}
                   onChange={(e) => {
                     setForm({ ...form, endTime: e.target.value });
@@ -594,39 +586,18 @@ export function LogFormModal({
                   className={`${fieldBase} font-mono ${
                     errors.endTime
                       ? 'border-red-500 focus:border-red-600'
-                      : 'border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500'
+                      : 'border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400'
                   }`}
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-lg">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1">
-                  Durasi cepat:
-                </span>
-                {DURATION_PRESETS.map((preset) => {
-                  const isMatch = Math.abs(liveDuration - preset.hours) < 0.01;
-                  return (
-                    <button
-                      key={preset.hours}
-                      type="button"
-                      onClick={() => handleApplyDurationPreset(preset.hours)}
-                      className={`px-2 py-1 text-[11px] font-mono tabular-nums rounded-md transition-colors whitespace-nowrap ${
-                        isMatch
-                          ? 'bg-[#007AFF] text-white'
-                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="text-xs font-mono tabular-nums font-semibold text-[#007AFF] dark:text-sky-400 whitespace-nowrap">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Total durasi:{' '}
+              <span className="font-mono tabular-nums font-semibold text-brand-600 dark:text-brand-300">
                 {liveDuration > 0 ? `${formatHoursId(liveDuration)} jam` : 'Tidak valid'}
               </span>
-            </div>
+            </p>
 
             {errors.endTime && (
               <p role="alert" className="text-xs text-red-700 dark:text-red-400">
@@ -658,7 +629,7 @@ export function LogFormModal({
               className={`${fieldBase} ${
                 errors.activityDescription
                   ? 'border-red-500 focus:border-red-600'
-                  : 'border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500'
+                  : 'border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400'
               }`}
             />
             {errors.activityDescription && (
@@ -682,18 +653,18 @@ export function LogFormModal({
                 >
                   Kategori Output <span className="text-red-600">*</span>
                 </label>
-                <select
+                <Select
                   id="log-output-category"
                   value={form.outputCategory}
                   onChange={(e) => setForm({ ...form, outputCategory: e.target.value })}
-                  className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500`}
+                  className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400`}
                 >
                   {OUTPUT_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -719,7 +690,7 @@ export function LogFormModal({
                     className={`${fieldBase} font-mono tabular-nums ${
                       errors.outputQuantity
                         ? 'border-red-500 focus:border-red-600'
-                        : 'border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500'
+                        : 'border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400'
                     }`}
                   />
                 </div>
@@ -730,18 +701,18 @@ export function LogFormModal({
                   >
                     Satuan <span className="text-red-600">*</span>
                   </label>
-                  <select
+                  <Select
                     id="log-output-unit"
                     value={form.outputUnit}
                     onChange={(e) => setForm({ ...form, outputUnit: e.target.value })}
-                    className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500`}
+                    className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400`}
                   >
                     {OUTPUT_UNITS.map((unit) => (
                       <option key={unit} value={unit}>
                         {unit}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
             </div>
@@ -771,7 +742,7 @@ export function LogFormModal({
                 className={`${fieldBase} ${
                   errors.outputTitle
                     ? 'border-red-500 focus:border-red-600'
-                    : 'border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500'
+                    : 'border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400'
                 }`}
               />
               {errors.outputTitle && (
@@ -779,6 +750,17 @@ export function LogFormModal({
                   {errors.outputTitle}
                 </p>
               )}
+            </div>
+
+            <div>
+              <p className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Lampiran Bukti Dukung (Opsional)
+              </p>
+              <AttachmentPicker
+                value={attachments}
+                onChange={setAttachments}
+                onUploadingChange={setIsUploading}
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -802,7 +784,7 @@ export function LogFormModal({
                   className={`${fieldBase} ${
                     errors.evidenceUrl
                       ? 'border-red-500 focus:border-red-600'
-                      : 'border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500'
+                      : 'border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400'
                   }`}
                 />
                 {errors.evidenceUrl && (
@@ -819,17 +801,17 @@ export function LogFormModal({
                 >
                   Status Log
                 </label>
-                <select
+                <Select
                   id="log-status"
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value as LogStatus })}
-                  className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500`}
+                  className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400`}
                 >
                   <option value="draf">Draf</option>
                   <option value="diajukan">Diajukan</option>
                   {isAdminActor && <option value="disetujui">Disetujui</option>}
-                  {isAdminActor && <option value="revisi">Perlu Revisi</option>}
-                </select>
+                  {isAdminActor && <option value="revisi">Perlu Intervensi</option>}
+                </Select>
               </div>
             </div>
 
@@ -838,7 +820,7 @@ export function LogFormModal({
                 htmlFor="log-notes"
                 className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                Log Activity (Opsional)
+                Catatan (Opsional)
               </label>
               <input
                 id="log-notes"
@@ -846,8 +828,8 @@ export function LogFormModal({
                 maxLength={300}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                placeholder="Rincian log activity, koordinasi, nomor surat, atau tindak lanjut..."
-                className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-[#1D4ED8] dark:focus:border-blue-500`}
+                placeholder="Catatan koordinasi, nomor surat, atau tindak lanjut..."
+                className={`${fieldBase} border-slate-300 dark:border-slate-700 focus:border-brand-500 dark:focus:border-brand-400`}
               />
             </div>
           </div>
@@ -865,10 +847,10 @@ export function LogFormModal({
           <button
             type="submit"
             form="timesheet-log-form"
-            disabled={isSaving}
-            className="px-5 py-2 text-sm font-medium text-white bg-[#007AFF] rounded-full hover:bg-[#0066D6] transition-colors whitespace-nowrap disabled:opacity-50"
+            disabled={isSaving || isUploading}
+            className="px-5 py-2 text-sm font-medium text-white bg-brand-gradient rounded-full hover:brightness-110 transition-colors whitespace-nowrap disabled:opacity-50"
           >
-            {isSaving ? 'Menyimpan...' : editingLog ? 'Simpan Perubahan' : 'Simpan Log'}
+            {isUploading ? 'Menunggu unggahan...' : isSaving ? 'Menyimpan...' : editingLog ? 'Simpan Perubahan' : 'Simpan Log'}
           </button>
         </div>
       </motion.div>

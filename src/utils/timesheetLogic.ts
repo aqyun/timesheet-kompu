@@ -1,5 +1,41 @@
 import { type DivisionId, type LogStatus, type TeamId, TEAMS, getTeamsByDivision } from '../data/organization.ts';
 
+export interface LogAttachment {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number; // bytes
+  uploadedAtIso: string;
+}
+
+/** Jenis file yang boleh dilampirkan sebagai bukti dukung. */
+export const ATTACHMENT_MIME_TYPES: Record<string, string> = {
+  'image/jpeg': 'Foto',
+  'image/png': 'Foto',
+  'image/webp': 'Foto',
+  'image/gif': 'Foto',
+  'application/pdf': 'PDF',
+  'application/msword': 'Word',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'Word',
+  'application/vnd.ms-excel': 'Excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'Excel',
+  'application/vnd.ms-powerpoint': 'PowerPoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'PowerPoint'
+};
+export const ATTACHMENT_ACCEPT = Object.keys(ATTACHMENT_MIME_TYPES).join(',');
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENTS_PER_LOG = 6;
+
+export function isImageAttachment(a: Pick<LogAttachment, 'mimeType'>): boolean {
+  return a.mimeType.startsWith('image/');
+}
+
+export function formatFileSizeId(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('id-ID', { maximumFractionDigits: 0 })} KB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB`;
+}
+
 export interface TimeLogEntry {
   id: string;
   ownerId: string;
@@ -17,6 +53,7 @@ export interface TimeLogEntry {
   outputQuantity: number;
   outputUnit: string;
   evidenceUrl: string;
+  attachments?: LogAttachment[];
   notes: string;
   status: LogStatus;
   createdAtIso: string;
@@ -206,7 +243,7 @@ export function validateTimeLogInput(input: TimeLogFormInput): {
   }
 
   if (input.notes.trim().length > 300) {
-    errors.notes = 'Log Activity maksimal 300 karakter.';
+    errors.notes = 'Catatan maksimal 300 karakter.';
   }
 
   return {
@@ -613,7 +650,7 @@ export function buildTimesheetCsv(logs: TimeLogEntry[]): string {
     'Satuan Output',
     'Status Verifikasi',
     'Tautan Bukti Dukung',
-    'Log Activity'
+    'Catatan'
   ];
 
   const rows = logs.map((log) => {

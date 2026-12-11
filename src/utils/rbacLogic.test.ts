@@ -6,6 +6,7 @@ import {
   canApproveLog,
   canDeleteLog,
   canEditLog,
+  canRevokeApproval,
   createActorFromEmployee,
   isApproverRole
 } from './rbacLogic';
@@ -161,4 +162,16 @@ test('groupLogsByDateOrdered categorizes logs strictly by date newest-first with
   for (let i = 1; i < groups.length; i++) {
     assert.ok(groups[i - 1].dateIso > groups[i].dateIso);
   }
+});
+
+test('Batal Setuju: only approvers with ACC authority over the unit can revoke an approved log', () => {
+  assert.equal(logTim2Approved.status, 'disetujui');
+  // Kepala Biro has authority over every unit
+  assert.equal(canRevokeApproval(kepalaBiro, logTim2Approved), true);
+  // Staf can never revoke
+  assert.equal(canRevokeApproval(stafTim1, logTim2Approved), false);
+  // Approver of another unit cannot revoke
+  assert.equal(canRevokeApproval(kasubbagTu, logTim2Approved), false);
+  // Nothing to revoke on a log that is not approved yet
+  assert.equal(canRevokeApproval(kepalaBiro, logTim1Pending), false);
 });

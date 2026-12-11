@@ -57,7 +57,7 @@ const DIVISION_ICON_STYLE: Record<
   { bg: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   'bagian-1': {
-    bg: 'bg-blue-50 dark:bg-blue-500/15 text-[#007AFF] dark:text-sky-400',
+    bg: 'bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300',
     icon: Megaphone
   },
   'bagian-2': {
@@ -144,7 +144,7 @@ export function OverviewView({
             {formatDateLongId(todayIso)} · {getRoleLabel(activeActor.role)}
           </p>
           <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-neutral-950 dark:text-white [text-wrap:balance]">
-            Selamat bekerja, {greetingSubject}
+            Selamat bekerja, <span className="text-brand-gradient">{greetingSubject}</span>
           </h1>
           <p className="text-sm text-neutral-500 dark:text-slate-400 leading-relaxed">
             {approver
@@ -156,7 +156,7 @@ export function OverviewView({
         {/* Quick Log Composer Box */}
         <form
           onSubmit={handleQuickSubmit}
-          className="xl:col-span-5 bg-white dark:bg-[#11151E] border border-neutral-200/90 dark:border-slate-800 rounded-2xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus-within:border-[#007AFF] dark:focus-within:border-sky-500 transition-colors"
+          className="xl:col-span-5 bg-white dark:bg-night-900 border border-neutral-200/90 dark:border-slate-800 rounded-2xl p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] focus-within:border-brand-500 dark:focus-within:border-brand-500 transition-colors"
         >
           <label htmlFor="quick-log-draft" className="sr-only">
             Catat uraian kegiatan singkat hari ini
@@ -180,7 +180,7 @@ export function OverviewView({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#007AFF] hover:bg-[#0066D6] rounded-full transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-brand-gradient hover:brightness-110 rounded-full transition-colors whitespace-nowrap"
             >
               {quickDraft.trim() ? (
                 <>
@@ -200,27 +200,27 @@ export function OverviewView({
 
       {/* 3-Column Metric Strip */}
       <section aria-label="Ringkasan metrik utama" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="bg-brand-gradient text-white rounded-2xl p-5 shadow-[0_18px_40px_-20px_rgba(79,70,229,0.75)]">
           <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-neutral-100 dark:bg-slate-800/90 inline-flex items-center justify-center text-neutral-600 dark:text-slate-300">
+            <span className="w-7 h-7 rounded-lg bg-white/20 inline-flex items-center justify-center text-white">
               <Clock className="w-3.5 h-3.5" />
             </span>
-            <p className="text-xs font-medium text-neutral-500 dark:text-slate-400">
+            <p className="text-xs font-medium text-white/80">
               Jam kerja tercatat
             </p>
           </div>
-          <p className="mt-4 text-3xl font-bold tracking-tight text-neutral-950 dark:text-white font-mono tabular-nums">
+          <p className="mt-4 text-3xl font-bold tracking-tight text-white font-mono tabular-nums">
             {formatHoursId(metrics.totalHours)}
-            <span className="text-base font-sans font-medium text-neutral-500 dark:text-slate-400 ml-1">
+            <span className="text-base font-sans font-medium text-white/75 ml-1">
               jam
             </span>
           </p>
-          <p className="mt-2 text-xs text-neutral-500 dark:text-slate-400 font-mono tabular-nums">
+          <p className="mt-2 text-xs text-white/75 font-mono tabular-nums">
             {metrics.totalLogs} log aktif · {metrics.activeTeamsCount}/{metrics.totalTeamsCount} unit
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div className="flex items-center gap-2.5">
             <span className="w-7 h-7 rounded-lg bg-neutral-100 dark:bg-slate-800/90 inline-flex items-center justify-center text-neutral-600 dark:text-slate-300">
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -240,7 +240,7 @@ export function OverviewView({
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
           <div className="flex items-center gap-2.5">
             <span className="w-7 h-7 rounded-lg bg-neutral-100 dark:bg-slate-800/90 inline-flex items-center justify-center text-neutral-600 dark:text-slate-300">
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -261,7 +261,7 @@ export function OverviewView({
       {/* Needs Verification Queue */}
       <section
         aria-label="Antrean verifikasi log harian"
-        className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden"
+        className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden"
       >
         <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800/90 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -307,7 +307,7 @@ export function OverviewView({
                   <button
                     type="button"
                     onClick={() => onInspectLog(log)}
-                    className="flex items-center gap-3.5 min-w-0 text-left flex-1 focus-visible:outline-2 focus-visible:outline-[#007AFF] rounded-lg"
+                    className="flex items-center gap-3.5 min-w-0 text-left flex-1 focus-visible:outline-2 focus-visible:outline-brand-500 rounded-lg"
                   >
                     <span
                       className={`w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 ${divStyle.bg}`}
@@ -342,19 +342,19 @@ export function OverviewView({
                         <button
                           type="button"
                           onClick={() => onUpdateStatus(log, 'revisi')}
-                          aria-label={`Minta revisi log ${log.outputTitle}`}
-                          className="px-3.5 py-1.5 text-xs font-medium text-neutral-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-neutral-200/90 dark:border-slate-700 rounded-full hover:bg-neutral-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                          aria-label={`Minta intervensi log ${log.outputTitle}`}
+                          className="px-3.5 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/40 rounded-full hover:bg-rose-100 dark:hover:bg-rose-500/25 transition-colors whitespace-nowrap"
                         >
-                          Revisi
+                          Intervensi
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => onUpdateStatus(log, 'disetujui')}
                         aria-label={`Setujui log ${log.outputTitle}`}
-                        className="px-4 py-1.5 text-xs font-medium text-white bg-[#007AFF] hover:bg-[#0066D6] rounded-full transition-colors whitespace-nowrap"
+                        className="px-4 py-1.5 text-xs font-medium text-white bg-brand-gradient hover:brightness-110 rounded-full transition-colors whitespace-nowrap"
                       >
-                        Setujui
+                        Setuju
                       </button>
                     </div>
                   ) : (
@@ -383,7 +383,7 @@ export function OverviewView({
       {/* Interactive 7-Day Mini Calendar Strip */}
       <section
         aria-label="Kalender logbook 7 hari terakhir"
-        className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+        className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
       >
         <div className="flex items-center justify-between gap-4 pb-4">
           <div>
@@ -397,7 +397,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={() => onOpenCalendarDate(todayIso)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#007AFF] dark:text-sky-400 hover:underline whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 dark:text-brand-300 hover:underline whitespace-nowrap shrink-0"
           >
             <span>Kalender Penuh</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -416,9 +416,9 @@ export function OverviewView({
                 type="button"
                 onClick={() => onOpenCalendarDate(day.dateIso)}
                 aria-label={`Buka kalender ${formatDateId(day.dateIso)}: ${formatHoursId(day.totalHours)} jam, ${day.logsCount} log`}
-                className={`p-3 rounded-xl border text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#007AFF] ${
+                className={`p-3 rounded-xl border text-left transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${
                   isToday
-                    ? 'bg-blue-50/70 dark:bg-blue-500/10 border-[#007AFF]/40 dark:border-sky-500/40'
+                    ? 'bg-brand-50/70 dark:bg-brand-500/10 border-brand-500/40 dark:border-brand-400/40'
                     : 'bg-neutral-50/70 dark:bg-slate-900/50 border-neutral-200/70 dark:border-slate-800 hover:bg-neutral-100/80 dark:hover:bg-slate-800/60'
                 }`}
               >
@@ -426,7 +426,7 @@ export function OverviewView({
                   <span
                     className={`text-xs font-semibold font-mono ${
                       isToday
-                        ? 'text-[#007AFF] dark:text-sky-400'
+                        ? 'text-brand-600 dark:text-brand-300'
                         : 'text-neutral-700 dark:text-slate-300'
                     }`}
                   >
@@ -441,7 +441,7 @@ export function OverviewView({
                 </p>
                 <div className="mt-2 h-1.5 w-full bg-neutral-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[#007AFF] dark:bg-sky-500 rounded-full transition-all duration-300"
+                    className="h-full bg-brand-gradient rounded-full transition-all duration-300"
                     style={{ width: `${barPct}%` }}
                   />
                 </div>
@@ -454,7 +454,7 @@ export function OverviewView({
       {/* Active Unit Progress List */}
       <section
         aria-label="Aktivitas dan progres per unit kerja"
-        className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden"
+        className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden"
       >
         <div className="px-5 py-4 border-b border-neutral-100 dark:border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -507,7 +507,7 @@ export function OverviewView({
                 key={unit.teamId}
                 type="button"
                 onClick={() => onFilterByTeam(unit.divisionId, unit.teamId)}
-                className="w-full px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-neutral-50/70 dark:hover:bg-slate-800/30 transition-colors focus-visible:outline-2 focus-visible:outline-[#007AFF]"
+                className="w-full px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-neutral-50/70 dark:hover:bg-slate-800/30 transition-colors focus-visible:outline-2 focus-visible:outline-brand-500"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <span
@@ -528,7 +528,7 @@ export function OverviewView({
                 <div className="sm:w-44 shrink-0 space-y-1.5">
                   <div className="h-1.5 w-full bg-neutral-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#007AFF] dark:bg-sky-500 rounded-full transition-all duration-300"
+                      className="h-full bg-brand-gradient rounded-full transition-all duration-300"
                       style={{ width: `${unit.totalHours > 0 ? Math.max(pct, 6) : 0}%` }}
                     />
                   </div>

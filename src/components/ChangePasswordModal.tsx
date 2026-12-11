@@ -88,10 +88,10 @@ export function ChangePasswordModal({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 w-full max-w-md bg-white dark:bg-[#11151E] border border-neutral-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+      <div className="relative z-10 w-full max-w-md bg-white dark:bg-night-900 border border-neutral-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#007AFF] dark:text-sky-400 inline-flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300 inline-flex items-center justify-center shrink-0">
               <KeyRound className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -146,7 +146,7 @@ export function ChangePasswordModal({
                   if (error) setError(null);
                 }}
                 placeholder="Masukkan password yang aktif saat ini"
-                className="w-full pl-9 pr-10 py-2.5 text-sm bg-neutral-50 dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-xl text-neutral-950 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                className="w-full pl-9 pr-10 py-2.5 text-sm bg-neutral-50 dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-xl text-neutral-950 dark:text-white focus:outline-none focus:border-brand-500"
               />
               <button
                 type="button"
@@ -178,7 +178,7 @@ export function ChangePasswordModal({
                   if (error) setError(null);
                 }}
                 placeholder="Minimal 8 karakter (bukan password default / NIP)"
-                className="w-full pl-9 pr-10 py-2.5 text-sm bg-neutral-50 dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-xl text-neutral-950 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                className="w-full pl-9 pr-10 py-2.5 text-sm bg-neutral-50 dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-xl text-neutral-950 dark:text-white focus:outline-none focus:border-brand-500"
               />
               <button
                 type="button"
@@ -210,7 +210,7 @@ export function ChangePasswordModal({
                   if (error) setError(null);
                 }}
                 placeholder="Ulangi password baru"
-                className="w-full pl-9 pr-10 py-2.5 text-sm bg-neutral-50 dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-xl text-neutral-950 dark:text-white focus:outline-none focus:border-[#007AFF]"
+                className="w-full pl-9 pr-10 py-2.5 text-sm bg-neutral-50 dark:bg-slate-900 border border-neutral-300 dark:border-slate-700 rounded-xl text-neutral-950 dark:text-white focus:outline-none focus:border-brand-500"
               />
               <button
                 type="button"
@@ -244,7 +244,7 @@ export function ChangePasswordModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] rounded-full transition-colors disabled:opacity-60"
+              className="px-5 py-2 text-xs font-semibold text-white bg-brand-gradient hover:brightness-110 rounded-full transition-colors disabled:opacity-60"
             >
               {isSubmitting ? 'Menyimpan...' : 'Simpan Password Baru'}
             </button>

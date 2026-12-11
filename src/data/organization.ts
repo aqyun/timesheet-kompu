@@ -245,7 +245,7 @@ export const STATUS_META: Record<
     description: 'Log dan output telah diverifikasi'
   },
   revisi: {
-    label: 'Perlu Revisi',
+    label: 'Perlu Intervensi',
     textClass: 'text-red-700 dark:text-red-400',
     dotSymbol: '△',
     description: 'Perlu perbaikan uraian atau bukti dukung'

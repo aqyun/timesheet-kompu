@@ -89,7 +89,7 @@ export function Sidebar({
   const canVerifyAny = isApproverRole(activeActor.role);
 
   const content = (
-    <div className="flex flex-col h-full bg-[#F9F9FB] dark:bg-[#0E1117] text-neutral-900 dark:text-slate-100 border-r border-neutral-200/80 dark:border-slate-800/90 w-[256px]">
+    <div className="flex flex-col h-full bg-white dark:bg-night-900 text-neutral-900 dark:text-slate-100 border-r border-neutral-200/80 dark:border-slate-800/90 w-[256px]">
       {/* Brand Row */}
       <div className="h-14 px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -101,9 +101,16 @@ export function Sidebar({
             aria-hidden="true"
             className="shrink-0"
           >
-            <rect width="30" height="30" rx="8" fill="#007AFF" />
+            <defs>
+              <linearGradient id="logo-grad-sidebar" x1="0" y1="0" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#4F46E5" />
+                <stop offset="0.55" stopColor="#2563EB" />
+                <stop offset="1" stopColor="#06B6D4" />
+              </linearGradient>
+            </defs>
+            <rect width="30" height="30" rx="8" fill="url(#logo-grad-sidebar)" />
             <path d="M7.5 21V12.6L15 8L22.5 12.6V21H17.6V15.5H12.4V21H7.5Z" fill="#FFFFFF" />
-            <rect x="13.6" y="17.2" width="2.8" height="3.8" fill="#BAE6FD" />
+            <rect x="13.6" y="17.2" width="2.8" height="3.8" fill="#A5F3FC" />
           </svg>
           <span className="font-display font-bold text-[15px] tracking-tight text-neutral-950 dark:text-white whitespace-nowrap truncate">
             LogKerja PKP
@@ -127,9 +134,9 @@ export function Sidebar({
             onNewLog();
             onCloseMobile();
           }}
-          className="flex-1 inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-neutral-900 dark:text-white bg-white dark:bg-[#151B26] border border-neutral-200/90 dark:border-slate-800 rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-neutral-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          className="flex-1 inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-brand-gradient rounded-full hover:brightness-110 transition whitespace-nowrap"
         >
-          <Plus className="w-3.5 h-3.5 text-neutral-700 dark:text-slate-300" />
+          <Plus className="w-3.5 h-3.5" />
           <span>Catat Log</span>
         </button>
         <button
@@ -163,9 +170,9 @@ export function Sidebar({
                   onCloseMobile();
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[13px] rounded-xl transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#007AFF] ${
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[13px] rounded-xl transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand-500 ${
                   isActive
-                    ? 'bg-[#EAECEF] dark:bg-slate-800/90 text-neutral-950 dark:text-white font-semibold'
+                    ? 'bg-brand-50 dark:bg-brand-500/15 text-brand-800 dark:text-white font-semibold'
                     : 'text-neutral-600 dark:text-slate-400 font-medium hover:bg-neutral-200/50 dark:hover:bg-slate-800/40 hover:text-neutral-950 dark:hover:text-slate-100'
                 }`}
               >
@@ -173,7 +180,7 @@ export function Sidebar({
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
                       isActive
-                        ? 'text-neutral-900 dark:text-white'
+                        ? 'text-brand-600 dark:text-brand-300'
                         : 'text-neutral-400 dark:text-slate-500'
                     }`}
                   />
@@ -227,14 +234,14 @@ export function Sidebar({
       <div className="p-3 space-y-2.5 shrink-0 border-t border-neutral-200/70 dark:border-slate-800/80">
         <div
           data-testid="verified-nip-identity"
-          className="bg-white dark:bg-[#141923] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-3 space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+          className="bg-white dark:bg-night-850 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-3 space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-700 dark:text-slate-200 min-w-0">
               <ShieldCheck
                 className={`w-3.5 h-3.5 shrink-0 ${
                   canVerifyAny
-                    ? 'text-[#007AFF] dark:text-sky-400'
+                    ? 'text-brand-600 dark:text-brand-300'
                     : 'text-neutral-400 dark:text-slate-500'
                 }`}
               />

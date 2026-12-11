@@ -19,9 +19,14 @@ import {
   canApproveLog,
   canDeleteLog,
   canEditLog,
+  canRevokeApproval,
   isApproverRole
 } from './src/utils/rbacLogic.ts';
 import {
+  ATTACHMENT_MIME_TYPES,
+  type LogAttachment,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS_PER_LOG,
   type TimeLogEntry,
   type TimeLogFormInput,
   validateTimeLogInput
@@ -50,7 +55,8 @@ import {
   type LogHistoryEvent,
   createSeedHistoryEvents,
   filterApprovalHistoryForActor,
-  filterSubmissionHistoryForActor
+  filterSubmissionHistoryForActor,
+  getLogActivityTimeline
 } from './src/utils/historyLogic.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -96,6 +102,40 @@ function getOrInitPasswordRecord(emp: EmployeeDirectoryRecord): UserPasswordReco
   const created = createInitialPasswordRecord(emp, ENV_DEFAULT_PASSWORD);
   passwordStore.set(emp.id, created);
   return created;
+}
+
+// Lampiran bukti dukung: file disimpan di folder uploads/, metadata di memori
+const UPLOAD_DIR = path.resolve(__dirname, 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+interface StoredAttachment extends LogAttachment {
+  uploaderUid: string;
+}
+const attachmentStore = new Map<string, StoredAttachment>();
+
+function toPublicAttachment(a: StoredAttachment): LogAttachment {
+  return { id: a.id, name: a.name, mimeType: a.mimeType, size: a.size, uploadedAtIso: a.uploadedAtIso };
+}
+
+/**
+ * Resolves attachment ids from a create/update body. Only files uploaded by the actor,
+ * or files already on the log being edited, may be attached.
+ */
+function resolveAttachments(
+  raw: unknown,
+  actor: ActiveActor,
+  existing?: TimeLogEntry
+): LogAttachment[] | null {
+  if (raw === undefined) return existing?.attachments ?? [];
+  if (!Array.isArray(raw) || raw.length > MAX_ATTACHMENTS_PER_LOG) return null;
+  const alreadyOnLog = new Set((existing?.attachments ?? []).map((a) => a.id));
+  const result: LogAttachment[] = [];
+  for (const id of new Set(raw.map(String))) {
+    const stored = attachmentStore.get(id);
+    if (!stored) return null;
+    if (stored.uploaderUid !== actor.uid && !alreadyOnLog.has(id)) return null;
+    result.push(toPublicAttachment(stored));
+  }
+  return result;
 }
 
 function recordHistoryEvent(params: {
@@ -434,7 +474,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // 7. History Feed (Per-user submission history + approver ACC/revisi history)
+  // 7. History Feed (Per-user submission history + approver ACC/intervensi history)
   app.get('/api/history', requireNipAuth, (req: AuthenticatedRequest, res: Response) => {
     const actor = req.actor!;
     const mySubmissions = filterSubmissionHistoryForActor(historyEventsStore, actor);
@@ -449,6 +489,72 @@ async function startServer() {
     res.json({ logs: sortLogsNewestFirst(timeLogsStore) });
   });
 
+  // 8a. Upload a single evidence file (raw body; name in X-File-Name, URI-encoded)
+  app.post(
+    '/api/attachments',
+    requireNipAuth,
+    express.raw({ type: () => true, limit: MAX_ATTACHMENT_BYTES }),
+    (req: AuthenticatedRequest, res: Response) => {
+      const mimeType = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      if (!ATTACHMENT_MIME_TYPES[mimeType]) {
+        res.status(415).json({
+          error: 'Jenis file tidak didukung. Gunakan foto (JPG/PNG/WEBP/GIF), PDF, Word, Excel, atau PowerPoint.'
+        });
+        return;
+      }
+      const body = req.body;
+      if (!Buffer.isBuffer(body) || body.length === 0) {
+        res.status(400).json({ error: 'File kosong atau gagal dibaca.' });
+        return;
+      }
+      let name = 'lampiran';
+      try {
+        name = decodeURIComponent(String(req.headers['x-file-name'] ?? 'lampiran'));
+      } catch {
+        // keep default name
+      }
+      name = path.basename(name).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 120) || 'lampiran';
+
+      const id = `att_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
+      fs.writeFileSync(path.join(UPLOAD_DIR, id), body);
+      const stored: StoredAttachment = {
+        id,
+        name,
+        mimeType,
+        size: body.length,
+        uploadedAtIso: new Date().toISOString(),
+        uploaderUid: req.actor!.uid
+      };
+      attachmentStore.set(id, stored);
+      res.status(201).json({ attachment: toPublicAttachment(stored) });
+    }
+  );
+
+  // 8a'. Serve an evidence file to signed-in employees (fetched as a blob by the app)
+  app.get('/api/attachments/:id', requireNipAuth, (req: AuthenticatedRequest, res: Response) => {
+    const stored = attachmentStore.get(String(req.params.id ?? ''));
+    const filePath = stored ? path.join(UPLOAD_DIR, stored.id) : '';
+    if (!stored || !fs.existsSync(filePath)) {
+      res.status(404).json({ error: 'Lampiran tidak ditemukan.' });
+      return;
+    }
+    const inline = stored.mimeType.startsWith('image/') || stored.mimeType === 'application/pdf';
+    res.setHeader('Content-Type', stored.mimeType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader(
+      'Content-Disposition',
+      `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(stored.name)}`
+    );
+    fs.createReadStream(filePath).pipe(res);
+  });
+
+  // 8b. Activity timeline of a single log (created → submitted → revision → ... → approved)
+  app.get('/api/logs/:id/activity', requireNipAuth, (req: AuthenticatedRequest, res: Response) => {
+    const logId = String(req.params.id ?? '');
+    res.json({ events: getLogActivityTimeline(historyEventsStore, logId) });
+  });
+
   // 9. Create New Log
   app.post('/api/logs', requireNipAuth, (req: AuthenticatedRequest, res: Response) => {
     const actor = req.actor!;
@@ -461,6 +567,15 @@ async function startServer() {
     const validation = validateTimeLogInput(formInput);
     if (!validation.valid) {
       res.status(400).json({ error: 'Isian formulir belum valid.', errors: validation.errors });
+      return;
+    }
+
+    const attachments = resolveAttachments(
+      (req.body as Record<string, unknown>).attachmentIds,
+      actor
+    );
+    if (!attachments) {
+      res.status(400).json({ error: 'Lampiran tidak valid atau melebihi batas jumlah file.' });
       return;
     }
 
@@ -482,6 +597,7 @@ async function startServer() {
       outputQuantity: validation.parsedQuantity,
       outputUnit: formInput.outputUnit,
       evidenceUrl: formInput.evidenceUrl,
+      attachments,
       notes: formInput.notes,
       status: formInput.status,
       createdAtIso: nowIso,
@@ -491,13 +607,21 @@ async function startServer() {
     timeLogsStore = [newEntry, ...timeLogsStore];
     recordHistoryEvent({
       log: newEntry,
-      action: newEntry.status === 'draf' ? 'dibuat' : 'diajukan',
+      action: 'dibuat',
       actor,
       note:
         newEntry.status === 'draf'
-          ? 'Log harian disimpan sebagai draf.'
-          : 'Log harian diajukan untuk verifikasi ACC pimpinan.'
+          ? 'Log harian dibuat dan disimpan sebagai draf.'
+          : 'Log harian dibuat.'
     });
+    if (newEntry.status !== 'draf') {
+      recordHistoryEvent({
+        log: newEntry,
+        action: 'diajukan',
+        actor,
+        note: 'Log harian diajukan untuk verifikasi ACC pimpinan.'
+      });
+    }
 
     res.status(201).json({ log: newEntry });
   });
@@ -531,8 +655,19 @@ async function startServer() {
       return;
     }
 
+    const attachments = resolveAttachments(
+      (req.body as Record<string, unknown>).attachmentIds,
+      actor,
+      existing
+    );
+    if (!attachments) {
+      res.status(400).json({ error: 'Lampiran tidak valid atau melebihi batas jumlah file.' });
+      return;
+    }
+
     const updated: TimeLogEntry = {
       ...existing,
+      attachments,
       employeeName: formInput.employeeName,
       employeeNip: formInput.employeeNip,
       divisionId: formInput.divisionId,
@@ -556,11 +691,15 @@ async function startServer() {
     recordHistoryEvent({
       log: updated,
       action:
-        existing.status !== 'diajukan' && updated.status === 'diajukan' ? 'diajukan' : 'diubah',
+        existing.status === 'revisi' && updated.status === 'diajukan'
+          ? 'direvisi'
+          : existing.status !== 'diajukan' && updated.status === 'diajukan'
+            ? 'diajukan'
+            : 'diubah',
       actor,
       note:
         existing.status === 'revisi' && updated.status === 'diajukan'
-          ? 'Log diperbaiki dan diajukan ulang untuk verifikasi ACC.'
+          ? 'Intervensi ditindaklanjuti dan log diajukan ulang untuk verifikasi ACC.'
           : 'Rincian log harian diperbarui.'
     });
 
@@ -586,8 +725,16 @@ async function startServer() {
       return;
     }
 
+    const isRevokeAction = existing.status === 'disetujui' && nextStatus === 'diajukan';
     const isApprovalAction = nextStatus === 'disetujui' || nextStatus === 'revisi';
-    if (isApprovalAction) {
+    if (isRevokeAction) {
+      if (!canRevokeApproval(actor, existing, false)) {
+        res.status(403).json({
+          error: 'Akses ditolak. Persetujuan hanya dapat dibatalkan oleh pimpinan yang berwenang ACC pada unit kerja ini.'
+        });
+        return;
+      }
+    } else if (isApprovalAction) {
       if (!canApproveLog(actor, existing, false)) {
         res.status(403).json({
           error:
@@ -605,25 +752,31 @@ async function startServer() {
       status: nextStatus,
       notes:
         nextStatus === 'revisi' && actionNote
-          ? `[Revisi] ${actionNote}`.slice(0, 300)
+          ? `[Intervensi] ${actionNote}`.slice(0, 300)
           : existing.notes,
       updatedAtIso: new Date().toISOString()
     };
     timeLogsStore = timeLogsStore.map((item) => (item.id === logId ? updated : item));
 
-    const historyAction: HistoryActionType =
-      nextStatus === 'disetujui'
+    const historyAction: HistoryActionType = isRevokeAction
+      ? 'dibatalkan'
+      : nextStatus === 'disetujui'
         ? 'disetujui'
         : nextStatus === 'revisi'
           ? 'revisi'
-          : 'diajukan';
+          : existing.status === 'revisi' && nextStatus === 'diajukan'
+            ? 'direvisi'
+            : 'diajukan';
 
-    const defaultNote =
-      nextStatus === 'disetujui'
+    const defaultNote = isRevokeAction
+      ? 'Persetujuan (ACC) dibatalkan; log kembali menunggu persetujuan.'
+      : nextStatus === 'disetujui'
         ? 'Log harian dan output disetujui (ACC).'
         : nextStatus === 'revisi'
-          ? 'Diminta revisi oleh pimpinan unit.'
-          : 'Log diajukan kembali untuk verifikasi ACC.';
+          ? 'Diberikan intervensi oleh pimpinan unit.'
+          : existing.status === 'revisi'
+            ? 'Intervensi ditindaklanjuti dan log diajukan ulang untuk verifikasi ACC.'
+            : 'Log diajukan untuk verifikasi ACC.';
 
     recordHistoryEvent({
       log: updated,
@@ -665,6 +818,22 @@ async function startServer() {
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
+  });
+
+  // JSON error responses for the API (e.g. an upload above the size limit)
+  app.use('/api', (err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const status = (err as { status?: number }).status;
+    if (status === 413) {
+      res.status(413).json({ error: 'Ukuran file melebihi batas 10 MB.' });
+      return;
+    }
+    res.status(status && status >= 400 && status < 500 ? status : 500).json({
+      error: 'Permintaan tidak dapat diproses.'
+    });
   });
 
   if (!IS_PRODUCTION) {

@@ -189,6 +189,23 @@ export function canApproveLog(
   return false;
 }
 
+/**
+ * Pimpinan yang berwenang ACC dapat membatalkan persetujuan (Batal Setuju)
+ * sehingga log kembali ke status "diajukan".
+ */
+export function canRevokeApproval(
+  actor: ActiveActor,
+  log: Pick<TimeLogEntry, 'divisionId' | 'teamId' | 'employeeName' | 'ownerId' | 'status'> & {
+    employeeNip?: string;
+  },
+  isCloudMode = false
+): boolean {
+  if (log.status !== 'disetujui') {
+    return false;
+  }
+  return canApproveLog(actor, { ...log, status: 'diajukan' }, isCloudMode);
+}
+
 export function canEditLog(
   actor: ActiveActor,
   log: Pick<TimeLogEntry, 'ownerId' | 'employeeName' | 'status'>,

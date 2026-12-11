@@ -2,9 +2,69 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Tema "Biru Langit" — warna merek (indigo) */
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e4ff;
+  --color-brand-200: #c7cdfe;
+  --color-brand-300: #a5b0fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+  --color-brand-950: #1e1b4b;
+
+  /* Latar halaman terang & permukaan mode gelap (navy) */
+  --color-canvas: #f7f8fc;
+  --color-night-950: #0a0f1f;
+  --color-night-900: #111733;
+  --color-night-850: #161d3d;
+
+  /* Abu-abu bernuansa biru agar selaras dengan aksen indigo */
+  --color-neutral-50: #f7f8fc;
+  --color-neutral-100: #eff1f8;
+  --color-neutral-200: #e4e7f1;
+  --color-neutral-300: #cfd3e3;
+  --color-neutral-400: #9ca2bd;
+  --color-neutral-500: #6b7190;
+  --color-neutral-600: #50567a;
+  --color-neutral-700: #3b4064;
+  --color-neutral-800: #262b4a;
+  --color-neutral-900: #171b36;
+  --color-neutral-950: #0f1433;
+
+  /* Slate untuk mode gelap: navy, bukan abu kebiruan */
+  --color-slate-100: #eef0fb;
+  --color-slate-200: #dfe2f3;
+  --color-slate-300: #b9bfdc;
+  --color-slate-400: #8d94b8;
+  --color-slate-500: #686f96;
+  --color-slate-600: #474e78;
+  --color-slate-700: #2e355e;
+  --color-slate-800: #1f2649;
+  --color-slate-900: #141a38;
+  --color-slate-950: #0b1024;
+
+  --shadow-card: 0 1px 2px rgb(16 24 64 / 0.04), 0 8px 24px -12px rgb(16 24 64 / 0.12);
+  --shadow-brand: 0 10px 20px -10px rgb(79 70 229 / 0.7);
+}
+
+/* Gradasi utama: indigo → biru → toska */
+@utility bg-brand-gradient {
+  background-color: var(--color-brand-600);
+  background-image: linear-gradient(135deg, #4f46e5 0%, #2563eb 55%, #06b6d4 100%);
+}
+
+@utility text-brand-gradient {
+  background-image: linear-gradient(135deg, #4f46e5 0%, #2563eb 55%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 @layer base {
@@ -15,6 +75,12 @@
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-brand-950);
   }
 }
 
@@ -38,5 +104,28 @@
   main {
     margin: 0 !important;
     padding: 0 !important;
+  }
+}
+
+/* Tombol utama bergradasi mendapat bayangan lembut berwarna merek */
+.bg-brand-gradient.text-white {
+  box-shadow: var(--shadow-brand);
+}
+
+/* Kartu putih berbingkai mendapat bayangan halus (mode terang saja) */
+html:not(.dark) .bg-white.border.rounded-xl,
+html:not(.dark) .bg-white.border.rounded-2xl {
+  box-shadow: var(--shadow-card);
+}
+
+/* Custom dropdown (Select.tsx) pop-in */
+@keyframes select-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

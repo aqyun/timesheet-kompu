@@ -15,6 +15,7 @@ import {
   sanitizeNipForForm
 } from '../data/employees';
 import { EmployeeProfile } from '../firebase';
+import { Select } from './Select';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -94,7 +95,7 @@ export function ProfileModal({
   };
 
   const fieldCls =
-    'w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-950 dark:text-slate-100 focus:outline-none focus:border-[#1D4ED8] dark:focus:border-blue-500';
+    'w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-950 dark:text-slate-100 focus:outline-none focus:border-brand-500 dark:focus:border-brand-400';
 
   return (
     <div
@@ -103,7 +104,7 @@ export function ProfileModal({
       aria-modal="true"
       aria-labelledby="profile-modal-title"
     >
-      <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg overflow-hidden shadow-2xl">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg overflow-hidden shadow-2xl">
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div>
             <h2 id="profile-modal-title" className="text-base font-bold text-slate-950 dark:text-white">
@@ -140,7 +141,7 @@ export function ProfileModal({
             >
               Isi Cepat dari Daftar Pegawai Biro KP ({EMPLOYEES.length} Pegawai)
             </label>
-            <select
+            <Select
               id="prof-employee-directory"
               value={matchedEmployee ? String(matchedEmployee.id) : ''}
               onChange={(e) => handleSelectDirectoryEmployee(e.target.value)}
@@ -163,7 +164,7 @@ export function ProfileModal({
                   ))}
                 </optgroup>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -216,7 +217,7 @@ export function ProfileModal({
             <label htmlFor="prof-division" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Bagian / Subbagian
             </label>
-            <select
+            <Select
               id="prof-division"
               value={divisionId}
               onChange={(e) => handleDivisionChange(e.target.value as DivisionId)}
@@ -227,14 +228,14 @@ export function ProfileModal({
                   {d.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
             <label htmlFor="prof-team" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Tim Kerja / Unit
             </label>
-            <select
+            <Select
               id="prof-team"
               value={teamId}
               onChange={(e) => setTeamId(e.target.value as TeamId)}
@@ -245,7 +246,7 @@ export function ProfileModal({
                   {t.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
@@ -259,7 +260,7 @@ export function ProfileModal({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] rounded-lg hover:bg-blue-700 disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-white bg-brand-gradient rounded-lg hover:bg-brand-700 disabled:opacity-50"
             >
               {isSaving ? 'Menyimpan...' : 'Simpan Profil'}
             </button>

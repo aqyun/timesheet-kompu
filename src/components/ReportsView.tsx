@@ -11,6 +11,7 @@ import {
   formatHoursId
 } from '../utils/timesheetLogic';
 import { getTodayIso } from '../data/seedLogs';
+import { Select } from './Select';
 
 interface ReportsViewProps {
   logs: TimeLogEntry[];
@@ -96,7 +97,7 @@ export function ReportsView({ logs }: ReportsViewProps) {
             type="button"
             onClick={handleExportCsv}
             disabled={scopedLogs.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-brand-gradient rounded-lg hover:bg-brand-700 transition-colors whitespace-nowrap disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
             <span>Unduh CSV Timesheet</span>
@@ -113,7 +114,7 @@ export function ReportsView({ logs }: ReportsViewProps) {
       </div>
 
       {/* Report Scope Controls */}
-      <div className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] no-print">
+      <div className="bg-white dark:bg-night-900 border border-slate-200/90 dark:border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] no-print">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <label
@@ -122,11 +123,11 @@ export function ReportsView({ logs }: ReportsViewProps) {
             >
               Struktur Unit
             </label>
-            <select
+            <Select
               id="report-division"
               value={divisionId}
               onChange={(e) => setDivisionId(e.target.value as DivisionId | 'all')}
-              className="px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1D4ED8]"
+              className="px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand-500"
             >
               <option value="all">Seluruh Biro (2 Bagian & Subbag TU)</option>
               {DIVISIONS.map((d) => (
@@ -134,7 +135,7 @@ export function ReportsView({ logs }: ReportsViewProps) {
                   {d.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="flex items-center gap-2">
@@ -144,17 +145,17 @@ export function ReportsView({ logs }: ReportsViewProps) {
             >
               Periode
             </label>
-            <select
+            <Select
               id="report-period"
               value={dateScope}
               onChange={(e) => setDateScope(e.target.value as LogFilters['dateScope'])}
-              className="px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1D4ED8]"
+              className="px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand-500"
             >
               <option value="all">Semua Tanggal</option>
               <option value="month">Bulan Ini</option>
               <option value="week">7 Hari Terakhir</option>
               <option value="today">Hari Ini</option>
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -169,10 +170,10 @@ export function ReportsView({ logs }: ReportsViewProps) {
         {divisionComparison.map((item) => (
           <div
             key={item.division.id}
-            className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3"
+            className="bg-white dark:bg-night-900 border border-slate-200/90 dark:border-slate-800 rounded-xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3"
           >
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-mono font-semibold text-[#1D4ED8] dark:text-blue-400">
+              <span className="font-mono font-semibold text-brand-700 dark:text-brand-400">
                 {item.division.code}
               </span>
               <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
@@ -184,7 +185,7 @@ export function ReportsView({ logs }: ReportsViewProps) {
             </p>
             <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#1D4ED8] dark:bg-blue-500 rounded-full transition-all duration-300"
+                className="h-full bg-brand-gradient rounded-full transition-all duration-300"
                 style={{ width: `${item.sharePct}%` }}
               />
             </div>
@@ -197,7 +198,7 @@ export function ReportsView({ logs }: ReportsViewProps) {
       </section>
 
       {/* Table 1: Rekap per Unit Kerja */}
-      <section className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <section className="bg-white dark:bg-night-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">
             Rekapitulasi per Tim Kerja & Subbagian Tata Usaha
@@ -260,7 +261,7 @@ export function ReportsView({ logs }: ReportsViewProps) {
       </section>
 
       {/* Table 2: Rekap per Pegawai */}
-      <section className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <section className="bg-white dark:bg-night-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">
             Rekapitulasi Jam & Output per Pegawai

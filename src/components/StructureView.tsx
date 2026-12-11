@@ -106,9 +106,9 @@ export function StructureView({
           type="button"
           onClick={() => setShowOrgChart((prev) => !prev)}
           aria-expanded={showOrgChart}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-neutral-800 dark:text-slate-100 bg-white dark:bg-[#11151E] border border-neutral-200/90 dark:border-slate-700 rounded-full hover:bg-neutral-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap self-start lg:self-auto shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-neutral-800 dark:text-slate-100 bg-white dark:bg-night-900 border border-neutral-200/90 dark:border-slate-700 rounded-full hover:bg-neutral-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap self-start lg:self-auto shrink-0"
         >
-          <ImageIcon className="w-3.5 h-3.5 text-[#007AFF] dark:text-sky-400" />
+          <ImageIcon className="w-3.5 h-3.5 text-brand-600 dark:text-brand-300" />
           <span>{showOrgChart ? 'Tutup Bagan Resmi' : 'Lihat Bagan Resmi'}</span>
         </button>
       </div>
@@ -117,7 +117,7 @@ export function StructureView({
       {showOrgChart && (
         <section
           aria-label="Bagan struktur organisasi resmi Biro Komunikasi Publik"
-          className="bg-white dark:bg-[#11151E] border border-neutral-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+          className="bg-white dark:bg-night-900 border border-neutral-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
         >
           <div className="px-5 py-3.5 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between gap-3">
             <div>
@@ -148,7 +148,7 @@ export function StructureView({
       )}
 
       {/* Search + Division Filter Bar */}
-      <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <label htmlFor="structure-employee-search" className="sr-only">
             Cari nama pegawai, NIP, jabatan, atau tim kerja
@@ -163,7 +163,7 @@ export function StructureView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama pegawai, NIP, atau jabatan..."
-            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50/80 dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-700 rounded-xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-[#007AFF] transition-colors"
+            className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50/80 dark:bg-slate-900 border border-neutral-200/80 dark:border-slate-700 rounded-xl text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-brand-500 transition-colors"
           />
         </div>
 
@@ -207,14 +207,14 @@ export function StructureView({
       {selectedDiv === 'all' && bureauHeadMatches && (
         <section
           aria-label="Kepala Biro Komunikasi Publik"
-          className="bg-white dark:bg-[#11151E] border border-neutral-200/90 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+          className="bg-white dark:bg-night-900 border border-neutral-200/90 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
         >
           <div className="flex items-start gap-3.5 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#007AFF] dark:text-sky-400 inline-flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-300 inline-flex items-center justify-center shrink-0">
               <UserCheck className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#007AFF] dark:text-sky-400">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-300">
                 {BUREAU_INFO.headTitle}
               </p>
               <h2 className="text-base sm:text-lg font-bold text-neutral-950 dark:text-white mt-0.5">
@@ -282,7 +282,7 @@ export function StructureView({
             {/* Division Header with Real Kabag / Kasubbag */}
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pb-3.5 border-b border-neutral-200/80 dark:border-slate-800">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-[#007AFF] dark:text-sky-400">
+                <p className="text-xs font-medium text-brand-600 dark:text-brand-300">
                   {division.shortName} ·{' '}
                   {division.type === 'bagian'
                     ? `${divisionTeams.length} Tim Kerja`
@@ -333,11 +333,11 @@ export function StructureView({
                 return (
                   <article
                     key={team.id}
-                    className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] hover:border-neutral-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between gap-4"
+                    className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] hover:border-neutral-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-3">
                       <div className="flex items-baseline justify-between gap-2 text-xs text-neutral-500 dark:text-slate-400">
-                        <span className="font-medium text-[#007AFF] dark:text-sky-400">
+                        <span className="font-medium text-brand-600 dark:text-brand-300">
                           {division.shortName}
                         </span>
                         <span className="inline-flex items-center gap-1 font-mono tabular-nums">
@@ -359,7 +359,7 @@ export function StructureView({
                       {lead && (
                         <div className="p-3 bg-neutral-50/90 dark:bg-slate-900/70 border border-neutral-200/70 dark:border-slate-800 rounded-xl flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-[10px] font-semibold uppercase tracking-wide text-[#007AFF] dark:text-sky-400">
+                            <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-600 dark:text-brand-300">
                               {team.id === 'subbag-tata-usaha' ? 'Kasubbag TU' : 'Ketua Tim'}
                             </p>
                             <p className="text-xs font-semibold text-neutral-950 dark:text-white truncate mt-0.5">
@@ -374,7 +374,7 @@ export function StructureView({
                               type="button"
                               onClick={() => onAddLogForEmployee(lead)}
                               aria-label={`Catat log untuk ${lead.nama}`}
-                              className="px-2.5 py-1 text-[11px] font-medium text-[#007AFF] dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-blue-500/15 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                              className="px-2.5 py-1 text-[11px] font-medium text-brand-600 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-500/15 rounded-lg transition-colors whitespace-nowrap shrink-0"
                             >
                               {isSelfEmployee(lead) ? '+ Log Saya' : '+ Log'}
                             </button>
@@ -425,7 +425,7 @@ export function StructureView({
                                     type="button"
                                     onClick={() => onAddLogForEmployee(member)}
                                     aria-label={`Catat log untuk ${member.nama}`}
-                                    className="px-2 py-1 text-[11px] font-medium text-neutral-600 dark:text-slate-300 hover:text-[#007AFF] dark:hover:text-sky-400 hover:bg-blue-50/70 dark:hover:bg-blue-500/15 rounded-md transition-colors whitespace-nowrap shrink-0"
+                                    className="px-2 py-1 text-[11px] font-medium text-neutral-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-brand-50/70 dark:hover:bg-brand-500/15 rounded-md transition-colors whitespace-nowrap shrink-0"
                                   >
                                     {isSelfEmployee(member) ? '+ Log Saya' : '+ Log'}
                                   </button>
@@ -463,7 +463,7 @@ export function StructureView({
 
                         <div className="h-1.5 w-full bg-neutral-100 dark:bg-slate-800 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#007AFF] dark:bg-sky-500 rounded-full transition-all duration-300"
+                            className="h-full bg-brand-gradient rounded-full transition-all duration-300"
                             style={{ width: `${teamHours > 0 ? Math.max(loadPct, 6) : 0}%` }}
                           />
                         </div>
@@ -484,7 +484,7 @@ export function StructureView({
                             type="button"
                             onClick={() => onAddLogForTeam(division.id, team.id)}
                             aria-label={`Catat log untuk ${team.name}`}
-                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#007AFF] rounded-full hover:bg-[#0066D6] transition-colors whitespace-nowrap shrink-0"
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-brand-gradient rounded-full hover:brightness-110 transition-colors whitespace-nowrap shrink-0"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Catat Log</span>
@@ -502,7 +502,7 @@ export function StructureView({
 
       {/* Empty Search State */}
       {normalizedQuery && totalMatchingEmployees === 0 && (
-        <div className="bg-white dark:bg-[#11151E] border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-10 text-center space-y-2">
+        <div className="bg-white dark:bg-night-900 border border-neutral-200/85 dark:border-slate-800 rounded-2xl p-10 text-center space-y-2">
           <p className="text-sm font-semibold text-neutral-900 dark:text-white">
             Pegawai &ldquo;{searchQuery}&rdquo; tidak ditemukan
           </p>
@@ -512,7 +512,7 @@ export function StructureView({
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="mt-2 px-4 py-1.5 text-xs font-medium text-[#007AFF] dark:text-sky-400 hover:underline"
+            className="mt-2 px-4 py-1.5 text-xs font-medium text-brand-600 dark:text-brand-300 hover:underline"
           >
             Tampilkan Semua Pegawai
           </button>

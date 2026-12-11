@@ -28,7 +28,7 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F6F7F9] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
           <div className="max-w-lg w-full bg-white border border-slate-200 rounded-lg p-6 space-y-4">
             <h1 className="text-lg font-semibold text-slate-900">
               Terjadi Kendala Akses Data
@@ -42,7 +42,7 @@ export class ErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#1E3A5F] rounded-md hover:bg-[#162C49] transition-colors"
+              className="px-4 py-2 text-sm font-medium text-white bg-brand-gradient rounded-md hover:brightness-110 transition-colors"
             >
               Muat Ulang Aplikasi
             </button>
