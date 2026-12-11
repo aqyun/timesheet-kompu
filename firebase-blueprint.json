@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "Profil Pegawai Biro Komunikasi Publik",
+      "description": "Data identitas kerja dan penempatan unit pegawai Biro Komunikasi Publik Kementerian PKP.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID unik pengguna dari Firebase Auth"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nama lengkap pegawai"
+        },
+        "nip": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[0-9 ]*$",
+          "description": "Nomor Induk Pegawai (opsional)"
+        },
+        "jabatan": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Jabatan fungsional atau pelaksana pegawai"
+        },
+        "divisionId": {
+          "type": "string",
+          "enum": ["bagian-1", "bagian-2", "subbag-tu"],
+          "description": "ID Bagian atau Subbagian Tata Usaha"
+        },
+        "teamId": {
+          "type": "string",
+          "enum": [
+            "tim-media-sosial",
+            "tim-peliputan-publikasi",
+            "tim-ppid",
+            "tim-pelayanan-publik",
+            "tim-hubungan-media",
+            "tim-strategi-monitoring",
+            "tim-hubungan-antar-lembaga",
+            "tim-dokumentasi-jafung",
+            "subbag-tata-usaha"
+          ],
+          "description": "ID Tim Kerja atau Subbagian Tata Usaha"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["pegawai", "ketua-tim", "kasubbag", "kabag", "kepala-biro", "admin"],
+          "description": "Peran akses verifikasi: pegawai (staf biasa), ketua-tim, kasubbag, kabag, kepala-biro, atau admin"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat profil dibuat"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat profil terakhir diperbarui"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "nip",
+        "jabatan",
+        "divisionId",
+        "teamId",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimeLog": {
+      "title": "Log Harian & Output Pegawai",
+      "description": "Catatan aktivitas kerja harian, durasi jam kerja, dan output terukur pegawai Biro Komunikasi Publik.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pegawai pemilik log"
+        },
+        "employeeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nama pegawai pelaksana"
+        },
+        "employeeNip": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[0-9 ]*$",
+          "description": "NIP pegawai (opsional)"
+        },
+        "divisionId": {
+          "type": "string",
+          "enum": ["bagian-1", "bagian-2", "subbag-tu"],
+          "description": "ID Bagian atau Subbagian Tata Usaha"
+        },
+        "teamId": {
+          "type": "string",
+          "enum": [
+            "tim-media-sosial",
+            "tim-peliputan-publikasi",
+            "tim-ppid",
+            "tim-pelayanan-publik",
+            "tim-hubungan-media",
+            "tim-strategi-monitoring",
+            "tim-hubungan-antar-lembaga",
+            "tim-dokumentasi-jafung",
+            "subbag-tata-usaha"
+          ],
+          "description": "ID Tim Kerja atau Subbagian Tata Usaha"
+        },
+        "workDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Tanggal kerja format YYYY-MM-DD"
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Jam mulai HH:mm"
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Jam selesai HH:mm"
+        },
+        "durationHours": {
+          "type": "number",
+          "description": "Durasi kerja efektif dalam jam (0.1 sampai 16)"
+        },
+        "activityDescription": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400,
+          "description": "Uraian kegiatan harian yang dilaksanakan"
+        },
+        "outputCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Kategori jenis output pekerjaan"
+        },
+        "outputTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Nama atau judul output konkret yang dihasilkan"
+        },
+        "outputQuantity": {
+          "type": "number",
+          "description": "Jumlah volume output (1 sampai 10000)"
+        },
+        "outputUnit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Satuan output (Rilis, Konten, Dokumen, Video, Berkas, dll.)"
+        },
+        "evidenceUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^$|^https?://.+",
+          "description": "Tautan bukti dukung output (opsional)"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Catatan tambahan atau kendala pelaksanaan (opsional)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draf", "diajukan", "disetujui", "revisi"],
+          "description": "Status verifikasi log harian"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat log dibuat"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat log terakhir diperbarui"
+        }
+      },
+      "required": [
+        "ownerId",
+        "employeeName",
+        "employeeNip",
+        "divisionId",
+        "teamId",
+        "workDate",
+        "startTime",
+        "endTime",
+        "durationHours",
+        "activityDescription",
+        "outputCategory",
+        "outputTitle",
+        "outputQuantity",
+        "outputUnit",
+        "evidenceUrl",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "Daftar Administrator Biro",
+      "description": "Dokumen penanda akun administrator/pimpinan verifikator Biro Komunikasi Publik.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil pegawai terautentikasi (terisolasi per pemilik atau admin)."
+    },
+    "/timeLogs/{logId}": {
+      "schema": { "$ref": "#/entities/TimeLog" },
+      "description": "Koleksi log harian dan output kinerja pegawai Biro Komunikasi Publik."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Koleksi penanda hak akses admin (read-only bagi pemilik/admin)."
+    }
+  }
+}

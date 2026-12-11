@@ -1,0 +1,6 @@
+{
+  "name": "LogKerja PKP — Timesheet Biro Komunikasi Publik",
+  "description": "Aplikasi pencatatan timesheet, log aktivitas harian, dan output pegawai Biro Komunikasi Publik Kementerian Perumahan dan Kawasan Permukiman untuk 2 Bagian (8 Tim Kerja) dan 1 Subbagian Tata Usaha.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

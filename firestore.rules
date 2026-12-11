@@ -1,0 +1,355 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'aqyunmaulidin@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBureauMember() {
+      return isVerifiedEmail() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isApproverForLog(targetDivisionId, targetTeamId) {
+      return isBureauMember() && (
+        currentUserDoc().role == 'kepala-biro' ||
+        (currentUserDoc().role == 'kabag' && currentUserDoc().divisionId == targetDivisionId) ||
+        (currentUserDoc().role == 'kasubbag' && targetDivisionId == 'subbag-tu') ||
+        (currentUserDoc().role == 'ketua-tim' && currentUserDoc().teamId == targetTeamId)
+      );
+    }
+
+    function isValidDivisionAndTeam(divisionId, teamId) {
+      return (
+        (divisionId == 'bagian-1' && teamId in [
+          'tim-media-sosial',
+          'tim-peliputan-publikasi',
+          'tim-ppid',
+          'tim-pelayanan-publik'
+        ]) ||
+        (divisionId == 'bagian-2' && teamId in [
+          'tim-hubungan-media',
+          'tim-strategi-monitoring',
+          'tim-hubungan-antar-lembaga',
+          'tim-dokumentasi-jafung'
+        ]) ||
+        (divisionId == 'subbag-tu' && teamId == 'subbag-tata-usaha')
+      );
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserProfile(data) {
+      return (
+        data.keys().hasAll([
+          'uid',
+          'displayName',
+          'nip',
+          'jabatan',
+          'divisionId',
+          'teamId',
+          'role',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'nip',
+          'jabatan',
+          'divisionId',
+          'teamId',
+          'role',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.nip is string && data.nip.size() <= 24 && data.nip.matches('^[0-9 ]*$') &&
+        data.jabatan is string && data.jabatan.size() <= 120 &&
+        data.divisionId is string && data.divisionId.size() <= 32 &&
+        data.teamId is string && data.teamId.size() <= 64 &&
+        isValidDivisionAndTeam(data.divisionId, data.teamId) &&
+        data.role is string && data.role in ['pegawai', 'ketua-tim', 'kasubbag', 'kabag', 'kepala-biro', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp
+      );
+    }
+
+    function isValidTimeLog(data) {
+      return (
+        data.keys().hasAll([
+          'ownerId',
+          'employeeName',
+          'employeeNip',
+          'divisionId',
+          'teamId',
+          'workDate',
+          'startTime',
+          'endTime',
+          'durationHours',
+          'activityDescription',
+          'outputCategory',
+          'outputTitle',
+          'outputQuantity',
+          'outputUnit',
+          'evidenceUrl',
+          'notes',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'employeeName',
+          'employeeNip',
+          'divisionId',
+          'teamId',
+          'workDate',
+          'startTime',
+          'endTime',
+          'durationHours',
+          'activityDescription',
+          'outputCategory',
+          'outputTitle',
+          'outputQuantity',
+          'outputUnit',
+          'evidenceUrl',
+          'notes',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 100 &&
+        data.employeeNip is string && data.employeeNip.size() <= 24 && data.employeeNip.matches('^[0-9 ]*$') &&
+        data.divisionId is string && data.divisionId.size() <= 32 &&
+        data.teamId is string && data.teamId.size() <= 64 &&
+        isValidDivisionAndTeam(data.divisionId, data.teamId) &&
+        data.workDate is string && data.workDate.size() == 10 && data.workDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.startTime is string && data.startTime.size() == 5 && data.startTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
+        data.endTime is string && data.endTime.size() == 5 && data.endTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
+        data.durationHours is number && data.durationHours >= 0.1 && data.durationHours <= 16 &&
+        data.activityDescription is string && data.activityDescription.size() >= 5 && data.activityDescription.size() <= 400 &&
+        data.outputCategory is string && data.outputCategory.size() >= 2 && data.outputCategory.size() <= 80 &&
+        data.outputTitle is string && data.outputTitle.size() >= 3 && data.outputTitle.size() <= 200 &&
+        data.outputQuantity is number && data.outputQuantity >= 1 && data.outputQuantity <= 10000 &&
+        data.outputUnit is string && data.outputUnit.size() >= 1 && data.outputUnit.size() <= 40 &&
+        data.evidenceUrl is string && data.evidenceUrl.size() <= 300 && (data.evidenceUrl == '' || data.evidenceUrl.matches('^https?://.+')) &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.status is string && data.status in ['draf', 'diajukan', 'disetujui', 'revisi'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp
+      );
+    }
+
+    // --- Collection: /admins/{adminId} ---
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (adminId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if (
+        isVerifiedEmail() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (userId == request.auth.uid && incoming().role == 'pegawai') ||
+          isAdmin()
+        )
+      );
+
+      allow update: if (
+        isVerifiedEmail() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action: Owner updates own non-role profile fields
+          (
+            userId == request.auth.uid &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'nip',
+              'jabatan',
+              'divisionId',
+              'teamId',
+              'updatedAt'
+            ])
+          ) ||
+          // Action: Admin updates profile or assigns structural approver role
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'nip',
+              'jabatan',
+              'divisionId',
+              'teamId',
+              'role',
+              'updatedAt'
+            ])
+          )
+        )
+      );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- Collection: /timeLogs/{logId} ---
+    match /timeLogs/{logId} {
+      // Verified bureau members can view logs across all official divisions; non-members are denied
+      allow get: if (
+        isVerifiedEmail() &&
+        isValidId(logId) &&
+        existing().divisionId in ['bagian-1', 'bagian-2', 'subbag-tu'] &&
+        (existing().ownerId == request.auth.uid || isBureauMember() || isAdmin())
+      );
+
+      allow list: if (
+        isVerifiedEmail() &&
+        resource.data.divisionId in ['bagian-1', 'bagian-2', 'subbag-tu'] &&
+        (resource.data.ownerId == request.auth.uid || isBureauMember() || isAdmin())
+      );
+
+      allow create: if (
+        isVerifiedEmail() &&
+        isValidId(logId) &&
+        isValidTimeLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().status in ['draf', 'diajukan'] ||
+          isAdmin()
+        )
+      );
+
+      allow update: if (
+        isVerifiedEmail() &&
+        isValidId(logId) &&
+        isValidTimeLog(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action: Owner edits own non-approved log details
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status != 'disetujui' &&
+            incoming().status in ['draf', 'diajukan'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'employeeName',
+              'employeeNip',
+              'divisionId',
+              'teamId',
+              'workDate',
+              'startTime',
+              'endTime',
+              'durationHours',
+              'activityDescription',
+              'outputCategory',
+              'outputTitle',
+              'outputQuantity',
+              'outputUnit',
+              'evidenceUrl',
+              'notes',
+              'status',
+              'updatedAt'
+            ])
+          ) ||
+          // Action: Owner submits draft or revised log for verification
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status in ['draf', 'revisi'] &&
+            incoming().status == 'diajukan' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action: Hierarchical Approver (Ketua Tim, Kasubbag TU, Kepala Bagian, Kepala Biro) approves or requests revision
+          (
+            existing().status != 'disetujui' &&
+            existing().ownerId != request.auth.uid &&
+            incoming().status in ['disetujui', 'revisi'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+            isApproverForLog(existing().divisionId, existing().teamId)
+          ) ||
+          // Action: Admin verifies, revises, or corrects any log
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'employeeName',
+              'employeeNip',
+              'divisionId',
+              'teamId',
+              'workDate',
+              'startTime',
+              'endTime',
+              'durationHours',
+              'activityDescription',
+              'outputCategory',
+              'outputTitle',
+              'outputQuantity',
+              'outputUnit',
+              'evidenceUrl',
+              'notes',
+              'status',
+              'updatedAt'
+            ])
+          )
+        )
+      );
+
+      allow delete: if (
+        isVerifiedEmail() &&
+        isValidId(logId) &&
+        (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && existing().status != 'disetujui')
+        )
+      );
+    }
+  }
+}
