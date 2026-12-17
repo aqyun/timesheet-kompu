@@ -1,7 +1,9 @@
 // Ringkasan biro untuk Kepala Biro, dipindah dari mockup/pimpinan-biro.html.
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { batasLemburBanyak, hariAntara, jam } from '../hitung.ts';
+import { ChevronDown } from 'lucide-react';
 import { BAGIAN, pesan, useKantor } from '../pb.ts';
+import { Avatar, warnaTim } from '../ui.tsx';
 import { muatRekap, type Orang } from '../rekap.ts';
 import { PilihRentang, rentangAwal, toast } from '../ui.tsx';
 import { Kpi } from './RekapTim.tsx';
@@ -20,7 +22,7 @@ export default function Biro() {
     muatRekap(k, orang, r.a, r.b, true).then(setData).catch((e) => { toast(pesan(e)); setData([]); });
   }, [r.a, r.b]);
 
-  if (!data) return <><Judul /><PilihRentang r={r} ubah={setR} /><p className="sub">Menghitung…</p></>;
+  if (!data) return <><Judul><PilihRentang r={r} ubah={setR} /></Judul><p className="sub">Menghitung…</p></>;
   const kurang = (o: Orang) => o.tot < o.target;
   const tim = k.tim.map((t) => {
     const a = data.filter((o) => o.u.tim === t.id), tot = a.reduce((s, o) => s + o.tot, 0), target = a.reduce((s, o) => s + o.target, 0);
@@ -35,27 +37,33 @@ export default function Biro() {
 
   return (
     <>
-      <Judul />
-      <PilihRentang r={r} ubah={setR} />
+      <Judul><PilihRentang r={r} ubah={setR} /></Judul>
       <div className="grid g4">
-        <Kpi l="Masuk target" v={n - krg} u={'dari ' + n + ' orang'} foot="pada rentang ini" />
-        <Kpi l="Total lembur" v={jam(data.reduce((s, o) => s + o.l, 0))} u="jam" foot="pada rentang ini" />
-        <Kpi l="Libur dan cuti" v={data.reduce((s, o) => s + o.nOff, 0)} u="hari" foot="hari kerja, pada rentang ini" />
+        <Kpi l="Masuk target" v={n - krg} u={"dari " + n + " orang"} foot="" />
+        <Kpi l="Total lembur" v={jam(data.reduce((s, o) => s + o.l, 0))} u="jam" foot="" />
+        <Kpi l="Libur dan cuti" v={data.reduce((s, o) => s + o.nOff, 0)} u="hari" foot="hari kerja" />
         <Kpi l="Hasil kerja" v={data.reduce((s, o) => s + adaHasil(o), 0)} u="output" foot="kegiatan dengan tautan atau file" />
       </div>
-      <div className="card rekap">
-        <div className="tim th"><span>Tim</span><span>Jam terhadap target pada rentang</span><span>Lembur</span><span>Cuti</span><span>Hasil</span></div>
+      <div className="biro-grid">
         {tim.map((x) => (
-          <Fragment key={x.t.id}>
-            <button className="tim" aria-expanded={buka === x.t.id} onClick={() => setBuka(buka === x.t.id ? '' : x.t.id)}>
-              <span><b>{x.t.nama}</b><small>{BAGIAN[x.t.bagian]}, {x.a.length} orang{x.krg ? ', ' + x.krg + ' belum masuk target' : ''}</small></span>
-              <span><div className="tbar"><i style={{ width: Math.min(100, x.pct) + '%' }}></i></div><small>{x.pct}% dari target</small></span>
-              <span className="mono">{jam(x.lem)}</span><span className="mono">{x.cuti}</span><span className="mono">{x.hasil}</span>
+          <div className={'card tim-b' + (buka === x.t.id ? ' buka' : '')} key={x.t.id} style={{ '--gc': warnaTim(k.tim.map((t) => t.nama), x.t.nama) } as CSSProperties}>
+            <button className="tim-bh" aria-expanded={buka === x.t.id} onClick={() => setBuka(buka === x.t.id ? '' : x.t.id)}>
+              <span className="tb-pct" aria-label={x.pct + '% dari target'}>{x.pct}<small>%</small></span>
+              <span className="tb-n"><b>{x.t.nama}</b><small>{BAGIAN[x.t.bagian]} · {x.a.length} orang{x.krg ? ' · ' + x.krg + ' belum masuk target' : ''}</small></span>
+              <ChevronDown className="tb-chev" size={18} aria-hidden="true" />
             </button>
-            {buka === x.t.id && <div className="anggota">{x.a.map((o) => (
-              <div key={o.u.id}><span>{o.u.name}</span><span>{jam(o.tot)} dari {jam(o.target)} jam{o.l ? ', lembur ' + jam(o.l) + ' jam' : ''}{o.nOff ? ', libur/cuti ' + o.nOff + ' hari' : ''}</span></div>
+            <div className="tb-bar" role="img" aria-label={x.pct + '% dari target'}><i style={{ width: Math.min(100, x.pct) + '%' }}></i></div>
+            <div className="tb-stat">
+              <span><b>{jam(x.lem)}</b>jam lembur</span><span><b>{x.cuti}</b>hari libur/cuti</span><span><b>{x.hasil}</b>hasil kerja</span>
+            </div>
+            {buka === x.t.id && <div className="tb-anggota">{x.a.map((o) => (
+              <div className="tb-o" key={o.u.id}>
+                <Avatar nama={o.u.name} ukuran={30} />
+                <span className="tb-on"><b>{o.u.name}</b>{(o.l || o.nOff) ? <small>{o.l ? 'lembur ' + jam(o.l) + ' jam' : ''}{o.l && o.nOff ? ' · ' : ''}{o.nOff ? 'libur/cuti ' + o.nOff + ' hari' : ''}</small> : null}</span>
+                <span className="tb-oj"><b className={o.tot < o.target ? 'krg' : 'ok'}>{jam(o.tot)}</b> / {jam(o.target)} jam<span className="mini"><i className={o.tot < o.target ? 'krg' : 'ok'} style={{ width: Math.min(100, o.target ? (o.tot / o.target) * 100 : 0) + '%' }}></i></span></span>
+              </div>
             ))}</div>}
-          </Fragment>
+          </div>
         ))}
       </div>
       <div className="duo">
@@ -67,4 +75,4 @@ export default function Biro() {
     </>
   );
 }
-const Judul = () => <div className="head"><div><p className="sub">Semua tim di Biro Komunikasi Publik</p><h1>Ringkasan biro</h1></div></div>;
+const Judul = ({ children }: { children?: ReactNode }) => <div className="head head-rentang"><div><h1>Ringkasan biro</h1></div>{children}</div>;

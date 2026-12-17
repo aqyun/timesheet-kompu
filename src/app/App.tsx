@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { DEMO, KantorCtx, bawahan, lingkup, muatKantor, namaTim, pb, pesan, salahSatu, timDipimpin, useKantor, type Kantor, type User } from './pb.ts';
 import { DEMO_AKUN, DEMO_SANDI } from './demoAkun.ts';
-import { Ico, Toast } from './ui.tsx';
+import { Ico, Toast, useSorot } from './ui.tsx';
 import Pegawai from './pages/Pegawai.tsx';
 import LogOutput from './pages/LogOutput.tsx';
 import Persetujuan from './pages/Persetujuan.tsx';
@@ -59,6 +59,7 @@ const HALAMAN: Record<string, [string, () => ReactElement]> = {
 
 function Tata() {
   const hal = useHal();
+  useSorot();
   const pegawai = hal === 'beranda' || hal === 'kalender' || hal === 'catat';
   const [kelas, isi] = HALAMAN[hal] || ['', () => <Pegawai view="beranda" />];
   return (

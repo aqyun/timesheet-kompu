@@ -1,5 +1,7 @@
 // Komponen kecil yang dipakai banyak layar.
 import { useEffect, useState } from 'react';
+import { Pilih, Tanggal } from './kontrol.tsx';
+import type { User } from './pb.ts';
 import { addD, addM, hariBulan, hariIni, mlabel, monday } from './hitung.ts';
 
 export const toast = (m: string) => window.dispatchEvent(new CustomEvent('lk:toast', { detail: m }));
@@ -39,12 +41,12 @@ export function PilihRentang({ r, ubah }: { r: Rentang; ubah: (r: Rentang) => vo
   const m = r.a.slice(0, 7), bln = r.a === m + '-01' && r.b === akhir(m) ? m : '';
   return (
     <div className="rentang">
-      <label>Bulan<select value={bln} onChange={(e) => e.target.value && set(e.target.value + '-01', akhir(e.target.value))}>
+      <label>Bulan<Pilih value={bln} onChange={(e) => e.target.value && set(e.target.value + '-01', akhir(e.target.value))}>
         <option value="">Rentang sendiri</option>
         {bulan.map((b) => <option key={b} value={b}>{mlabel(b)}</option>)}
-      </select></label>
-      <label>Dari<input type="date" min={awal} max={hi} value={r.a} onChange={(e) => e.target.value && set(e.target.value, r.b)} /></label>
-      <label>Sampai<input type="date" min={awal} max={hi} value={r.b} onChange={(e) => e.target.value && set(r.a, e.target.value)} /></label>
+      </Pilih></label>
+      <label>Dari<Tanggal min={awal} max={hi} value={r.a} onChange={(e) => e.target.value && set(e.target.value, r.b)} /></label>
+      <label>Sampai<Tanggal min={awal} max={hi} value={r.b} onChange={(e) => e.target.value && set(r.a, e.target.value)} /></label>
       <button type="button" className="btn-ghost" onClick={() => set(hi, hi)}>Hari ini</button>
       <button type="button" className="btn-ghost" onClick={() => set(monday(hi), hi)}>Minggu ini</button>
     </div>
@@ -78,3 +80,48 @@ export const diBawah = (anchor: Element, w: number, kanan = false) => {
   return { left: Math.max(10, Math.min(kanan ? r.right - w : r.left, innerWidth - w - 10)), top: r.bottom + 6 };
 };
 export const hariMinggu = (t: string) => [0, 1, 2, 3, 4, 5, 6].map((i) => addD(monday(t), i));
+
+/* lingkaran inisial untuk orang */
+const WARNA = ['#3a43b0', '#1f7a6d', '#8a5a9e', '#a8651c', '#2b6cb0', '#9b3d5a'];
+export function Avatar({ nama, ukuran = 38 }: { nama: string; ukuran?: number }) {
+  const ini = nama.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  let h = 0; for (const c of nama) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const w = WARNA[h % WARNA.length];
+  return <span className="avatar" aria-hidden="true" style={{ width: ukuran, height: ukuran, fontSize: ukuran * 0.38, background: `linear-gradient(145deg, ${w}, color-mix(in srgb, ${w} 55%, #0e1230))` }}>{ini}</span>;
+}
+
+/* angka yang menghitung naik dari 0 */
+export function Hitung({ nilai, format }: { nilai: number; format: (n: number) => string }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { setV(nilai); return; }
+    let raf = 0; const t0 = performance.now(), dari = 0, dur = 900;
+    const f = (t: number) => { const x = Math.min(1, (t - t0) / dur); setV(dari + (nilai - dari) * (1 - Math.pow(1 - x, 3))); if (x < 1) raf = requestAnimationFrame(f); };
+    raf = requestAnimationFrame(f);
+    return () => cancelAnimationFrame(raf);
+  }, [nilai]);
+  return <>{format(v)}</>;
+}
+
+/* cahaya yang mengikuti kursor di atas kartu */
+export function useSorot() {
+  useEffect(() => {
+    const f = (e: PointerEvent) => {
+      const c = (e.target as Element).closest?.('.card') as HTMLElement | null;
+      if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px');
+    };
+    document.addEventListener('pointermove', f, { passive: true });
+    return () => document.removeEventListener('pointermove', f);
+  }, []);
+}
+
+/* warna tetap per tim (permata tua), dipakai Log dan Persetujuan */
+export const WARNA_TIM = ['#3b6ea5', '#2f8f83', '#b9763a', '#6a5fa6', '#4d8f4f', '#a8493f', '#3d8aa3', '#8a7a2f', '#6b7a8f', '#8c5a7a'];
+export const warnaTim = (namaSemua: string[], nama: string) =>
+  nama ? WARNA_TIM[Math.max(0, [...namaSemua].sort((a, b) => a.localeCompare(b, 'id')).indexOf(nama)) % WARNA_TIM.length] : '#64748b';
+
+/* urutan orang: pimpinan, kabag, ketua tim / kasubbag, lalu staf; di tiap tingkat urut abjad nama */
+const RANK_PERAN: Record<string, number> = { pimpinan: 0, kabag: 1, ketua: 2, kasubbag: 2, pegawai: 3 };
+export const urutPeran = (a: User, b: User) => (RANK_PERAN[a.peran] ?? 9) - (RANK_PERAN[b.peran] ?? 9) || a.name.localeCompare(b.name, 'id', { numeric: true });

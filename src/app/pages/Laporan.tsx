@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { jam, tglPendek } from '../hitung.ts';
 import { BAGIAN, bawahan, fileUrl, pb, pesan, timDipimpin, useKantor, type Kg, type User } from '../pb.ts';
 import { muatRekap, type Orang } from '../rekap.ts';
-import { PilihRentang, rentangAwal, toast } from '../ui.tsx';
+import { Avatar, PilihRentang, rentangAwal, toast } from '../ui.tsx';
 
 type Hasil = { t: string; judul: string; href: string };
 type BarisOrang = { nama: string; jam: number; lem: number; cuti: number; target: number; hasil: Hasil[]; kendala: string };
@@ -27,7 +27,7 @@ function Output({ l }: { l: Hasil[] }) {
 const TabelOrang = ({ baris, kendala }: { baris: BarisOrang[]; kendala?: (i: number) => ReactElement }) => (
   <div className="gulir"><table><thead><tr><th>Nama</th><th>Jam / target</th><th>Lembur</th><th>Libur, cuti</th><th>Hasil</th><th>Kendala</th></tr></thead>
     <tbody>{baris.map((x, i) => (
-      <tr key={x.nama}><td>{x.nama}</td><td className={x.jam < x.target ? 'krg' : ''}>{jam(x.jam)} / {jam(x.target)}</td><td>{jam(x.lem)} jam</td><td>{x.cuti} hari</td><td><Output l={x.hasil} /></td>
+      <tr key={x.nama}><td><span className="nm-c"><Avatar nama={x.nama} ukuran={34} /><b>{x.nama}</b></span></td><td><div className="jt"><b className={x.jam < x.target ? 'krg' : 'ok'}>{jam(x.jam)} / {jam(x.target)} jam</b><span className="mini"><i className={x.jam < x.target ? 'krg' : 'ok'} style={{ width: Math.min(100, x.target ? (x.jam / x.target) * 100 : 0) + '%' }}></i></span></div></td><td><span className={'chip' + (x.lem ? ' on-l' : '')}>{jam(x.lem)} jam</span></td><td><span className={'chip' + (x.cuti ? ' on-c' : '')}>{x.cuti} hari</span></td><td><Output l={x.hasil} /></td>
         <td>{kendala ? kendala(i) : x.kendala}</td></tr>
     ))}</tbody></table></div>
 );
@@ -119,7 +119,7 @@ export default function Laporan() {
         {d && catatan(d)}
         {!baris ? <p className="sub">Menghitung…</p> : perTim(baris) || !timku ? <TabelTim baris={baris as BarisTim[]} />
           : <TabelOrang baris={baris as BarisOrang[]} kendala={terkunci ? undefined : (i) => (
-            <textarea rows={1} aria-label={'Kendala ' + (baris[i] as BarisOrang).nama} value={kendala[i] ?? (d?.baris[i] as BarisOrang | undefined)?.kendala ?? (baris[i] as BarisOrang).kendala} onChange={(e) => setKendala({ ...kendala, [i]: e.target.value })} />
+            <textarea rows={2} placeholder="Tulis kendala (boleh kosong)" aria-label={'Kendala ' + (baris[i] as BarisOrang).nama} value={kendala[i] ?? (d?.baris[i] as BarisOrang | undefined)?.kendala ?? (baris[i] as BarisOrang).kendala} onChange={(e) => setKendala({ ...kendala, [i]: e.target.value })} />
           )} />}
         {timku && !terkunci && <p className="note2">Kolom kendala terisi dari catatan pegawai di kegiatannya. Boleh diringkas sebelum dikirim.</p>}
         <p className="sub">{timku ? 'Ringkasan dan kendala tim' : 'Sorotan dan kendala bagian'}</p>
@@ -139,7 +139,7 @@ export default function Laporan() {
         <div className="card lap tak-cetak"><h2>{judul}</h2>
           {d.map(([u, x]) => (
             <button key={u.id} className="masuk" disabled={!x} aria-expanded={buka === u.id} onClick={() => { setBuka(buka === u.id ? '' : u.id); setBalas(''); setErr2(''); }}>
-              <span><b>{x ? x.unit : u.name}</b><small>{x ? 'dari ' + u.name : 'belum mengirim untuk rentang ini'}</small></span>{x && <Pil st={x.status} />}
+              <Avatar nama={u.name} ukuran={38} /><span className="mt"><b>{x ? x.unit : u.name}</b><small>{x ? 'dari ' + u.name : 'belum mengirim untuk rentang ini'}</small></span>{x ? <Pil st={x.status} /> : <span className="belum">Belum mengirim</span>}
             </button>
           ))}
           {!d.length && <p className="sub">Belum ada yang melapor kepadamu.</p>}
@@ -163,8 +163,7 @@ export default function Laporan() {
 
   return (
     <>
-      <div className="head"><div><p className="sub">Periode {tglPendek(r.a)} sampai {tglPendek(r.b)} {r.b.slice(0, 4)}</p><h1>Laporan</h1></div><button className="btn-ghost tak-cetak" onClick={() => print()}>Cetak atau simpan PDF</button></div>
-      <PilihRentang r={r} ubah={setR} />
+      <div className="head head-rentang"><div><h1>Laporan</h1></div><div className="head-aksi"><PilihRentang r={r} ubah={setR} /><button className="btn-ghost tak-cetak cetak" onClick={() => print()}>Cetak PDF</button></div></div>
       {!lap ? <p className="sub">Memuat…</p> : <>
         {me.peran === 'kabag' && kotak('Laporan masuk dari tim')}
         {me.peran === 'pimpinan' && kotak('Laporan masuk dari Kepala Bagian')}

@@ -5,7 +5,9 @@ import {
   mlabel, monday, pd, t2m, targetRentang
 } from '../hitung.ts';
 import { CAT, ST, fileUrl, keKg, namaTim, pb, pesan, petaLibur, useKantor, type Kat, type Kg, type Libur } from '../pb.ts';
-import { Panah, diBawah, hariMinggu, kabarUbah, toast, useLuar } from '../ui.tsx';
+import { BadgeCheck, CalendarDays, CalendarRange, CalendarX, Clock, FileEdit, RotateCcw } from 'lucide-react';
+import { Pilih, Tanggal, Jam } from '../kontrol.tsx';
+import { Hitung, Panah, diBawah, hariMinggu, kabarUbah, toast, useLuar } from '../ui.tsx';
 import { ke } from '../App.tsx';
 
 const HPX = 44, PPM = HPX / 60, SNAP = 15;
@@ -29,7 +31,7 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
   const [pres, setPres] = useState<Record<string, { id: string; masuk: number | null }>>({});
   const [liburSaya, setLiburSaya] = useState<Libur[]>([]);
   const [siap, setSiap] = useState(false);
-  const [mode, setMode] = useState<'day' | 'week' | 'month'>('week');
+  const [mode, setMode] = useState<'day' | 'week' | 'month'>(() => (matchMedia('(max-width:600px)').matches ? 'day' : 'week'));
   const [focus, setFocus] = useState(hi);
   const [homeYM, setHomeYM] = useState(hi.slice(0, 7));
   const [pop, setPop] = useState<Pop | null>(null);
@@ -313,7 +315,7 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
 
   /* ---------- navigasi ---------- */
   const ke8 = () => requestAnimationFrame(() => { if (tvRef.current) tvRef.current.scrollTop = 8 * HPX - 10; });
-  const bukaHari = (d: string) => { setFocus(d); setMode('week'); ke('kalender'); ke8(); };
+  const bukaHari = (d: string) => { setFocus(d); setMode(matchMedia('(max-width:600px)').matches ? 'day' : 'week'); ke('kalender'); ke8(); };
   const setTampil = (m: 'day' | 'week' | 'month', d?: string) => { setMode(m); if (d) setFocus(d); tutupPop(); ke8(); };
   const geser = (n: number) => {
     if (mode === 'month') { const m = addM(focus.slice(0, 7), n); setFocus(m === hi.slice(0, 7) ? hi : m + '-01'); }
@@ -380,16 +382,17 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
   const lbr = (ds: string[]) => ds.reduce((a, d) => a + lemDay(d).jam * 60, 0);
   const tHari = kerja(hi) && !off[hi] ? A.targetHarian : 0, tMg = (5 - offKerja(minggu)) * A.targetHarian, tBl = targetRentang(bulanIni, off, A);
   const sisa = (m: number, l: number, t: number) => (!t ? 'Hari libur' : m < t ? 'kurang ' + jam(t - m) + ' jam' : l && m - l < t ? 'Tercapai karena lembur' : 'Target tercapai');
-  const kpi = (label: string, m: number, l: number, t: number, extra: ReactElement | null = null, c = '') => {
-    const p = t ? Math.min(100, ((m - l) / t) * 100) : 0;
+  const Bar = ({ p, pl, label }: { p: number; pl: number; label: string }) => (
+    <div className="tbar" role="img" aria-label={label}><i style={{ width: p + '%' }}></i><i className="l" style={{ width: pl + '%' }}></i></div>
+  );
+  const kpi = (label: string, m: number, l: number, t: number, extra: ReactElement | null = null, c = '', ik: ReactElement | null = null) => {
+    const p = t ? Math.min(100, ((m - l) / t) * 100) : 0, pl = t ? Math.min(100 - p, (l / t) * 100) : 0;
     return (
       <div className={'card kpi ' + c}>
-        <div className="lbl">{label}</div>
-        <div className="val mono">{jam1(m)} <small>{t ? '/ ' + jam(t) + ' jam' : 'jam'}</small></div>
-        <div className="foot">
-          {t > 0 && <div className="tbar" role="img" aria-label={`${jam(m - l)} jam biasa, ${jam(l)} jam lembur, target ${jam(t)} jam`}><i style={{ width: p + '%' }}></i><i className="l" style={{ width: Math.min(100 - p, (l / t) * 100) + '%' }}></i></div>}
-          {sisa(m, l, t)}{extra}{l > 0 && <span className="otag">Termasuk lembur {jam(l)} jam</span>}
-        </div>
+        <div className="kh">{ik && <span className="kico" aria-hidden="true">{ik}</span>}<div className="lbl">{label}</div>{t > 0 && <span className="kpct">{Math.round(p + pl)}%</span>}</div>
+        <div className="val"><Hitung nilai={m} format={jam1} /> <small>{t ? '/ ' + jam(t) + ' jam' : 'jam'}</small></div>
+        {t > 0 ? <Bar p={p} pl={pl} label={`${jam(m - l)} jam biasa, ${jam(l)} jam lembur, target ${jam(t)} jam`} /> : <div className="tbar off"></div>}
+        <div className="foot"><span>{sisa(m, l, t)}</span>{extra}{l > 0 && <span className="otag">Lembur {jam(l)} jam</span>}</div>
       </div>
     );
   };
@@ -401,8 +404,14 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
   const mx = Math.max(1, ...rows.map((r) => r[1]));
   const timku = me.tim, matesL = mates.filter((x) => !timSaja || k.byId.get(x.pegawai)?.tim === timku).slice(0, 5);
   const bukaHasil = (x: Kg) => { const u = x.url || (x.bukti[0] && fileUrl(x, x.bukti[0])); if (u) window.open(u, '_blank', 'noopener'); };
+  const TI_IKON = { r: <RotateCcw size={20} />, d: <FileEdit size={20} />, e: <CalendarX size={20} /> } as Record<string, ReactElement>;
+  const TI_AKSI: Record<string, string> = { r: 'Perbaiki', d: 'Kirim', e: 'Isi' };
   const ti = (c: string, n: number, title: string, det: string, d: string) => (
-    <button className="ti" onClick={() => bukaHari(d)}><span className={'ic ' + c}>{n}</span><span className="tx"><b>{title}</b><small>{det}</small></span><Panah /></button>
+    <button className={'ti ti-' + c} onClick={() => bukaHari(d)}>
+      <span className="ic" aria-hidden="true">{TI_IKON[c]}<em>{n}</em></span>
+      <span className="tx"><b>{title}</b><small>{det}</small></span>
+      <span className="aksi-t">{TI_AKSI[c]}<Panah /></span>
+    </button>
   );
 
   /* ---------- turunan untuk kalender ---------- */
@@ -440,13 +449,19 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
     <>
       {view === 'beranda' && (
         <section className="view on">
-          <p className="sub">{dlabel(hi)} {pd(hi).getFullYear()}</p>
-          <h1>Selamat bekerja, <span className="nm">{me.name}</span></h1>
+          {(() => {
+            const jh = new Date().getHours(), sapa = jh < 11 ? 'pagi' : jh < 15 ? 'siang' : jh < 18 ? 'sore' : 'malam';
+            return (
+              <div className="head tt-head">
+                <div><p className="eyebrow">{dlabel(hi)} {pd(hi).getFullYear()}</p><h1>Selamat {sapa}, <span className="nm">{me.name}</span></h1></div>
+              </div>
+            );
+          })()}
           <div className="grid g4">
-            {kpi('Hari ini', sum(td), lbr([hi]), tHari, null, 'hero-card')}
-            {kpi('Minggu ini', sum(wev), lbr(minggu), tMg)}
-            {kpi('Bulan ini', sum(mev), lbr(bulanIni), tBl, <> <button className="link buka-calc" aria-haspopup="dialog" onClick={(e) => setCalc({ ym: hi.slice(0, 7), ...diBawah(e.currentTarget, 320) })}>Libur, cuti, dan jam kerja</button></>)}
-            <div className="card kpi"><div className="lbl">Disetujui atasan</div><div className="val mono">{mev.filter((x) => x.status === 'disetujui').length} <small>dari {mev.length}</small></div><div className="foot">kegiatan bulan ini</div></div>
+            {kpi('Hari ini', sum(td), lbr([hi]), tHari, null, 'hero-card t-navy', <Clock size={16} />)}
+            {kpi('Minggu ini', sum(wev), lbr(minggu), tMg, null, 't-indigo', <CalendarRange size={16} />)}
+            {kpi('Bulan ini', sum(mev), lbr(bulanIni), tBl, <> <button className="link buka-calc" aria-haspopup="dialog" onClick={(e) => setCalc({ ym: hi.slice(0, 7), ...diBawah(e.currentTarget, 320) })}>Libur, cuti, dan jam kerja</button></>, 't-gold', <CalendarDays size={16} />)}
+            <div className="card kpi t-green"><div className="kh"><span className="kico" aria-hidden="true"><BadgeCheck size={16} /></span><div className="lbl">Disetujui atasan</div>{mev.length > 0 && <span className="kpct">{Math.round((mev.filter((x) => x.status === 'disetujui').length / mev.length) * 100)}%</span>}</div><div className="val">{mev.filter((x) => x.status === 'disetujui').length} <small>dari {mev.length}</small></div><Bar p={mev.length ? (mev.filter((x) => x.status === 'disetujui').length / mev.length) * 100 : 0} pl={0} label={`${mev.filter((x) => x.status === 'disetujui').length} dari ${mev.length} kegiatan disetujui`} /><div className="foot"><span>kegiatan bulan ini</span></div></div>
           </div>
           <div className="dash">
             <div className="card todo-c">
@@ -456,15 +471,6 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
                 {drafs.length > 0 && ti('d', drafs.length, 'Draf belum dikirim', tanggalan(drafs.map((x) => x.tanggal)) + ', total ' + fmt(sum(drafs)), drafs[0].tanggal)}
                 {miss.length > 0 && ti('e', miss.length, 'Hari kerja kosong', tanggalan(miss), miss[0])}
                 {!rev.length && !drafs.length && !miss.length && <p className="sub">Tidak ada yang tertunda.</p>}
-              </div>
-            </div>
-            <div className="card">
-              <div className="cardhead"><h2>Hari ini</h2><span className="sub">{jam1(sum(td))} jam</span></div>
-              <div className="strip">{td.map((x) => <i key={x.id} className={x.kategori + (x.status === 'draf' ? ' dr' : '')} title={x.judul} style={{ left: pc(x.s) + '%', width: pc(x.e) - pc(x.s) + '%' }}></i>)}<u style={{ left: pc(nowM) + '%' }}></u></div>
-              <div className="ticks"><span>07.00</span><span>10.00</span><span>13.00</span><span>16.00</span><span>19.00</span></div>
-              <div id="today-tl">
-                {td.map((x) => <div className="line" key={x.id}><div className="m"><span className="mono">{m2d(x.s)} – {m2d(x.e)}</span><span className={'pill p-' + x.status}>{ST[x.status]}</span></div><b>{x.judul}</b><small>{CAT[x.kategori]}, {fmt(x.e - x.s)}</small></div>)}
-                {!td.length && <p className="sub">Belum ada kegiatan.</p>}
               </div>
             </div>
             <div className="card">
@@ -480,6 +486,15 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
                 })}
               </div>
               <div className="legend" id="m-leg"><span style={{ '--c': 'var(--c-10b981)' } as CSSProperties}>Disetujui</span><span style={{ '--c': 'var(--c-3b82f6)' } as CSSProperties}>Diajukan</span><span style={{ '--c': 'var(--c-9ca3af)' } as CSSProperties}>Draf</span><span style={{ '--c': 'var(--c-f43f5e)' } as CSSProperties}>Revisi</span><span style={{ '--c': 'var(--c-f59e0b)' } as CSSProperties}>Kosong</span><span style={{ '--c': 'var(--brand-500)' } as CSSProperties}>Libur/cuti</span></div>
+            </div>
+            <div className="card">
+              <div className="cardhead"><h2>Hari ini</h2><span className="sub">{jam1(sum(td))} jam</span></div>
+              <div className="strip">{td.map((x) => <i key={x.id} className={x.kategori + (x.status === 'draf' ? ' dr' : '')} title={x.judul} style={{ left: pc(x.s) + '%', width: pc(x.e) - pc(x.s) + '%' }}></i>)}<u style={{ left: pc(nowM) + '%' }}></u></div>
+              <div className="ticks"><span>07.00</span><span>10.00</span><span>13.00</span><span>16.00</span><span>19.00</span></div>
+              <div id="today-tl">
+                {td.map((x) => <div className={'line ' + x.kategori} key={x.id}><div className="m"><span className="mono">{m2d(x.s)} – {m2d(x.e)}</span><span className={'pill p-' + x.status}>{ST[x.status]}</span></div><b>{x.judul}</b><small>{CAT[x.kategori]}, {fmt(x.e - x.s)}</small></div>)}
+                {!td.length && <p className="sub">Belum ada kegiatan.</p>}
+              </div>
             </div>
             <div className="card grow">
               <h2>Jam kamu bulan ini</h2>
@@ -610,8 +625,8 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
               {pop.kg?.catatan && <div className="note"><b>Catatan {k.byId.get(pop.kg.oleh)?.name || 'atasan'}</b>{pop.kg.catatan}</div>}
               <textarea rows={2} aria-label="Uraian singkat" placeholder="Uraian singkat" value={form.uraian} onChange={(e) => setF({ uraian: e.target.value })} />
               <div className="row">
-                <div style={{ flex: 1 }}><label className="lab" htmlFor="p-s">Mulai</label><input type="time" step={900} id="p-s" value={form.mulai} onChange={(e) => setF({ mulai: e.target.value, err: '' })} /></div>
-                <div style={{ flex: 1 }}><label className="lab" htmlFor="p-e">Selesai</label><input type="time" step={900} id="p-e" value={form.selesai} onChange={(e) => setF({ selesai: e.target.value, err: '' })} /></div>
+                <div style={{ flex: 1 }}><label className="lab" htmlFor="p-s">Mulai</label><Jam id="p-s" value={form.mulai} onChange={(e) => setF({ mulai: e.target.value, err: '' })} /></div>
+                <div style={{ flex: 1 }}><label className="lab" htmlFor="p-e">Selesai</label><Jam id="p-e" value={form.selesai} onChange={(e) => setF({ selesai: e.target.value, err: '' })} /></div>
                 <div><span className="lab">Durasi</span><div className="dur">{form.mulai && form.selesai && endMin(form) !== t2m(form.mulai) ? fmt(endMin(form) - t2m(form.mulai)) : '—'}</div></div>
               </div>
               {kenaLembur && (
@@ -619,7 +634,7 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
                   <label className="ck"><input type="checkbox" checked={form.lembur} onChange={(e) => setF({ lembur: e.target.checked })} />Lembur <small className="sub">({kenaLembur})</small></label>
                   {form.lembur && (
                     <div id="p-ts-box">
-                      {kerja(form.tanggal) && !form.lanjut && <div className="pres"><label htmlFor="p-pres">Presensi masuk MyPKP</label><input type="time" id="p-pres" value={form.pres} onChange={(e) => setF({ pres: e.target.value })} /></div>}
+                      {kerja(form.tanggal) && !form.lanjut && <div className="pres"><label htmlFor="p-pres">Presensi masuk MyPKP</label><Jam langkah={5} id="p-pres" value={form.pres} onChange={(e) => setF({ pres: e.target.value })} /></div>}
                       <p className="hit" aria-live="polite">{hit}</p>
                       <span className="lab">Timestamp lembur</span>
                       <div className="shots">
@@ -681,8 +696,8 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
             <p className="sub">Libur dan cuti hanya keterangan, tidak perlu persetujuan di sini.</p>
             {daftar.map((d) => <div className="offrow" key={d}><span><b>{dlabel(d)}</b><small>{off[d]}</small></span>{offSaya.has(d) ? <button className="iconbtn" aria-label={'Hapus ' + dlabel(d)} onClick={() => hapusLibur(d)}>×</button> : <small>dari TU</small>}</div>)}
             <div className="offform">
-              <input type="date" aria-label="Tanggal" min={ymC + '-01'} max={hariBulan(ymC).pop()} value={lb.tgl} onChange={(e) => setLb({ ...lb, tgl: e.target.value, err: '' })} />
-              <select aria-label="Jenis" value={lb.jenis} onChange={(e) => setLb({ ...lb, jenis: e.target.value })}>{JENIS.map((j) => <option key={j}>{j}</option>)}</select>
+              <Tanggal aria-label="Tanggal" min={ymC + '-01'} max={hariBulan(ymC).pop()} value={lb.tgl} onChange={(e) => setLb({ ...lb, tgl: e.target.value, err: '' })} />
+              <Pilih aria-label="Jenis" value={lb.jenis} onChange={(e) => setLb({ ...lb, jenis: e.target.value })}>{JENIS.map((j) => <option key={j}>{j}</option>)}</Pilih>
               <input type="text" aria-label="Catatan" placeholder="Catatan (boleh kosong)" value={lb.note} onChange={(e) => setLb({ ...lb, note: e.target.value })} />
               <button className="btn-ghost" onClick={tambahLibur}>Tambah</button>
             </div>

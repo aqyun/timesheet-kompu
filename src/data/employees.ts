@@ -160,18 +160,6 @@ export const EMPLOYEES: EmployeeDirectoryRecord[] = [
     inTeamRoster: true
   },
   {
-    id: 12,
-    nama: 'Bambang Ismanto, A.Md.',
-    nip: '199505252024211005',
-    pangkat: '-',
-    gol: 'VII',
-    jabatan: 'Pranata Komputer Terampil',
-    divisionId: 'subbag-tu',
-    teamId: 'subbag-tata-usaha',
-    structuralRole: 'anggota',
-    inTeamRoster: true
-  },
-  {
     id: 13,
     nama: 'Lisa Rahmawati Dewi Syam, S.H., M.H.',
     nip: '199009162025212062',

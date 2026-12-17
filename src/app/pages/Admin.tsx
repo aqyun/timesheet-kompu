@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { m2t, t2m, tglPanjang } from '../hitung.ts';
 import { pb, pesan, useKantor, type Peran, type Tim, type User } from '../pb.ts';
 import { toast } from '../ui.tsx';
+import { Pilih, Tanggal } from '../kontrol.tsx';
 import { gantiKetua } from '../struktur.ts';
 
 const BAGIAN: Record<Tim['bagian'], string> = { PPP: 'Pelayanan Publik dan Publikasi', PDHM: 'Pengelolaan Dokumentasi dan Hubungan Media', TU: 'Tata Usaha' };
@@ -40,8 +41,8 @@ export default function Admin() {
       <div className="card">
         <div className="alat">
           <input className="grow" type="search" aria-label="Cari nama, jabatan, atau NIP" placeholder="Cari nama, jabatan, atau NIP" value={cari} onChange={(e) => setCari(e.target.value)} />
-          <select aria-label="Saring tim" value={fTim} onChange={(e) => setFTim(e.target.value)}><OpsiTim kosong="Semua tim" /></select>
-          <select aria-label="Saring status" value={fStatus} onChange={(e) => setFStatus(e.target.value)}><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option><option value="semua">Semua</option></select>
+          <Pilih aria-label="Saring tim" value={fTim} onChange={(e) => setFTim(e.target.value)}><OpsiTim kosong="Semua tim" /></Pilih>
+          <Pilih aria-label="Saring status" value={fStatus} onChange={(e) => setFStatus(e.target.value)}><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option><option value="semua">Semua</option></Pilih>
           <button className="btn-primary" onClick={() => setDlg({ jenis: 'ubah' })}>Tambah pegawai</button>
         </div>
         {l.map((u) => { const a = k.byId.get(u.atasan); return (
@@ -97,9 +98,9 @@ export default function Admin() {
         <div className="isian">
           <label>Nama<input value={f.name} onChange={(e) => set({ name: e.target.value })} autoFocus /></label>
           <label>Jabatan<input value={f.jabatan} onChange={(e) => set({ jabatan: e.target.value })} /></label>
-          <label>Peran di aplikasi<select value={f.peran} onChange={(e) => set({ peran: e.target.value as Peran })}>{(Object.keys(PERAN) as Peran[]).map((p) => <option key={p} value={p}>{PERAN[p]}</option>)}</select></label>
-          <label>Tim<select value={f.tim} onChange={(e) => set({ tim: e.target.value })}><OpsiTim /></select></label>
-          <label>Atasan langsung<select value={f.atasan} onChange={(e) => set({ atasan: e.target.value })}><OpsiOrang kecuali={u?.id} /></select></label>
+          <label>Peran di aplikasi<Pilih value={f.peran} onChange={(e) => set({ peran: e.target.value as Peran })}>{(Object.keys(PERAN) as Peran[]).map((p) => <option key={p} value={p}>{PERAN[p]}</option>)}</Pilih></label>
+          <label>Tim<Pilih value={f.tim} onChange={(e) => set({ tim: e.target.value })}><OpsiTim /></Pilih></label>
+          <label>Atasan langsung<Pilih value={f.atasan} onChange={(e) => set({ atasan: e.target.value })}><OpsiOrang kecuali={u?.id} /></Pilih></label>
           <label>NIP (dipakai sebagai username)<input inputMode="numeric" maxLength={18} placeholder="18 angka" value={f.nip} onChange={(e) => set({ nip: e.target.value.replace(/\D/g, '') })} /></label>
         </div>
         <label className="ck"><input type="checkbox" checked={f.admin_tu} onChange={(e) => set({ admin_tu: e.target.checked })} />Admin TU (boleh mengelola pegawai, tim, libur kantor, dan aturan jam)</label>
@@ -148,7 +149,7 @@ export default function Admin() {
     return <>
       <h2>Hapus tim {t.nama}?</h2>
       {a.length ? <><p>{a.length} orang di tim ini harus dipindahkan dulu. Atasan langsung mereka ikut ketua tim tujuan.</p>
-        <div className="isian"><label>Pindahkan ke<select value={tujuan} onChange={(e) => setTujuan(e.target.value)}><option value="">Pilih tim</option>{k.tim.filter((x) => x.id !== t.id).map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></label></div></>
+        <div className="isian"><label>Pindahkan ke<Pilih value={tujuan} onChange={(e) => setTujuan(e.target.value)}><option value="">Pilih tim</option>{k.tim.filter((x) => x.id !== t.id).map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</Pilih></label></div></>
         : <p>Tim ini tidak punya anggota.</p>}
       <div className="err" role="alert">{err}</div>
       <div className="kaki"><button className="btn-ghost" onClick={() => setDlg(null)}>Batal</button><button className="btn-primary" onClick={ok}>Hapus tim</button></div>
@@ -159,15 +160,15 @@ export default function Admin() {
       {k.tim.map((t) => (
         <div className="baris tim-baris" key={t.id}>
           <span><b>{t.nama}</b><small>{anggota(t).filter((u) => u.aktif).length} orang aktif</small>
-            <select aria-label={'Bagian ' + t.nama} value={t.bagian} onChange={(e) => setTim(t, 'bagian', e.target.value)}>{(Object.keys(BAGIAN) as Tim['bagian'][]).map((b) => <option key={b} value={b}>{BAGIAN[b]}</option>)}</select></span>
-          <span><small>Ketua</small><select aria-label={'Ketua ' + t.nama} value={t.ketua} onChange={(e) => setTim(t, 'ketua', e.target.value)}><OpsiOrang /></select></span>
-          <span><small>Pengganti (Plh)</small><select aria-label={'Pengganti ' + t.nama} value={t.plh} onChange={(e) => setTim(t, 'plh', e.target.value)}><OpsiOrang kecuali={t.ketua} /></select></span>
+            <Pilih aria-label={'Bagian ' + t.nama} value={t.bagian} onChange={(e) => setTim(t, 'bagian', e.target.value)}>{(Object.keys(BAGIAN) as Tim['bagian'][]).map((b) => <option key={b} value={b}>{BAGIAN[b]}</option>)}</Pilih></span>
+          <span><small>Ketua</small><Pilih aria-label={'Ketua ' + t.nama} value={t.ketua} onChange={(e) => setTim(t, 'ketua', e.target.value)}><OpsiOrang /></Pilih></span>
+          <span><small>Pengganti (Plh)</small><Pilih aria-label={'Pengganti ' + t.nama} value={t.plh} onChange={(e) => setTim(t, 'plh', e.target.value)}><OpsiOrang kecuali={t.ketua} /></Pilih></span>
           <span className="aksi"><button className="btn-ghost" onClick={() => setDlg({ jenis: 'hapusTim', t })}>Hapus</button></span>
         </div>
       ))}
       <div className="alat" style={{ marginTop: 12 }}>
         <input className="grow" aria-label="Nama tim baru" placeholder="Nama tim baru" value={timBaru} onChange={(e) => setTimBaru(e.target.value)} />
-        <select aria-label="Bagian tim baru" value={bagianBaru} onChange={(e) => setBagianBaru(e.target.value as Tim['bagian'])}>{(Object.keys(BAGIAN) as Tim['bagian'][]).map((b) => <option key={b} value={b}>{BAGIAN[b]}</option>)}</select>
+        <Pilih aria-label="Bagian tim baru" value={bagianBaru} onChange={(e) => setBagianBaru(e.target.value as Tim['bagian'])}>{(Object.keys(BAGIAN) as Tim['bagian'][]).map((b) => <option key={b} value={b}>{BAGIAN[b]}</option>)}</Pilih>
         <button className="btn-ghost" onClick={tambahTim}>Tambah tim</button>
       </div>
     </div>
@@ -183,8 +184,8 @@ export default function Admin() {
   const LiburTab = () => (
     <div className="card"><p className="hint">Sekali diisi, berlaku untuk semua pegawai dan mengurangi target jam.</p>
       <div className="alat">
-        <input type="date" aria-label="Tanggal" value={lb.tgl} onChange={(e) => setLb({ ...lb, tgl: e.target.value })} />
-        <select aria-label="Jenis" value={lb.jenis} onChange={(e) => setLb({ ...lb, jenis: e.target.value })}><option>Libur nasional</option><option>Cuti bersama</option></select>
+        <Tanggal aria-label="Tanggal" value={lb.tgl} onChange={(e) => setLb({ ...lb, tgl: e.target.value })} />
+        <Pilih aria-label="Jenis" value={lb.jenis} onChange={(e) => setLb({ ...lb, jenis: e.target.value })}><option>Libur nasional</option><option>Cuti bersama</option></Pilih>
         <input className="grow" aria-label="Keterangan" placeholder="Keterangan" value={lb.ket} onChange={(e) => setLb({ ...lb, ket: e.target.value })} />
         <button className="btn-primary" onClick={tambahLibur}>Tambah</button>
       </div>

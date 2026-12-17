@@ -74,14 +74,14 @@ export default function RekapTim() {
 
   return (
     <>
-      <div className="head">
-        <div><p className="sub">{anggota.length} orang di bawahmu langsung</p><h1>Rekap tim</h1></div>
-        <div className="fbar" role="group" aria-label="Tampilan">
-          <button className={tampil === 'ringkas' ? 'on' : ''} aria-pressed={tampil === 'ringkas'} onClick={() => setTampil('ringkas')}>Ringkasan</button>
-          <button className={tampil === 'hari' ? 'on' : ''} aria-pressed={tampil === 'hari'} onClick={() => setTampil('hari')}>Per hari</button>
-        </div>
+      <div className="head head-rentang">
+        <div><h1>Rekap tim</h1></div>
+        <PilihRentang r={r} ubah={setR} />
       </div>
-      <PilihRentang r={r} ubah={setR} />
+      <div className="fbar" role="group" aria-label="Tampilan">
+        <button className={tampil === 'ringkas' ? 'on' : ''} aria-pressed={tampil === 'ringkas'} onClick={() => setTampil('ringkas')}>Ringkasan</button>
+        <button className={tampil === 'hari' ? 'on' : ''} aria-pressed={tampil === 'hari'} onClick={() => setTampil('hari')}>Per hari</button>
+      </div>
       {!data ? <p className="sub">Menghitung…</p> : <>
         <div className="grid g4">
           <Kpi l="Target rentang ini" v={jam(nk * k.aturan.targetHarian)} u="jam" foot={`${nk} hari kerja × ${jam(k.aturan.targetHarian)} jam`} />
