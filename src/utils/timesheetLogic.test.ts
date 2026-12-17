@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIVISIONS, TEAMS, getTeamsByDivision } from '../data/organization';
+import { DIVISIONS, TEAMS, getTeamsByDivision } from '../data/organization.ts';
 import {
   EMPLOYEES,
   getBureauHead,
@@ -8,8 +8,8 @@ import {
   getEmployeesByTeam,
   getTeamLead,
   sanitizeNipForForm
-} from '../data/employees';
-import { createSeedTimeLogs } from '../data/seedLogs';
+} from '../data/employees.ts';
+import { createSeedTimeLogs } from '../data/seedLogs.ts';
 import {
   buildTimesheetCsv,
   calculateDurationHours,
@@ -17,10 +17,10 @@ import {
   computeEmployeeAggregates,
   computeUnitAggregates,
   filterTimeLogs,
-  TimeLogEntry,
-  TimeLogFormInput,
+  type TimeLogEntry,
+  type TimeLogFormInput,
   validateTimeLogInput
-} from './timesheetLogic';
+} from './timesheetLogic.ts';
 
 test('organizational structure has exactly 2 Bagian (8 Tim) and 1 Subbagian Tata Usaha', () => {
   const bagianList = DIVISIONS.filter((d) => d.type === 'bagian');
@@ -267,7 +267,7 @@ test('computeBureauMetrics, computeUnitAggregates, computeEmployeeAggregates, an
 });
 
 test('computeDailyTrend and addHoursToTime calculate 7-day trend and preset end times', async () => {
-  const { computeDailyTrend, addHoursToTime } = await import('./timesheetLogic');
+  const { computeDailyTrend, addHoursToTime } = await import('./timesheetLogic.ts');
   const trend = computeDailyTrend(SAMPLE_LOGS, '2026-12-10', 7);
   assert.equal(trend.length, 7);
   assert.equal(trend[6].dateIso, '2026-12-10');
@@ -281,7 +281,7 @@ test('computeDailyTrend and addHoursToTime calculate 7-day trend and preset end 
 });
 
 test('buildMonthCalendarGrid and buildWeekCalendarDays group logs onto exact calendar dates', async () => {
-  const { buildMonthCalendarGrid, buildWeekCalendarDays, shiftMonth } = await import('./timesheetLogic');
+  const { buildMonthCalendarGrid, buildWeekCalendarDays, shiftMonth } = await import('./timesheetLogic.ts');
   const grid = buildMonthCalendarGrid(2026, 11, SAMPLE_LOGS, '2026-12-10'); // December 2026
   assert.ok(grid.length === 35 || grid.length === 42);
   const dec10 = grid.find((c) => c.dateIso === '2026-12-10');

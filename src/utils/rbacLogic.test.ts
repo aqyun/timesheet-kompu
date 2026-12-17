@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getEmployeeById } from '../data/employees';
-import { createSeedTimeLogs } from '../data/seedLogs';
+import { getEmployeeById } from '../data/employees.ts';
+import { createSeedTimeLogs } from '../data/seedLogs.ts';
 import {
   canApproveLog,
   canDeleteLog,
@@ -9,8 +9,8 @@ import {
   canRevokeApproval,
   createActorFromEmployee,
   isApproverRole
-} from './rbacLogic';
-import { groupLogsByDateOrdered } from './timesheetLogic';
+} from './rbacLogic.ts';
+import { groupLogsByDateOrdered } from './timesheetLogic.ts';
 
 const kepalaBiro = createActorFromEmployee(getEmployeeById(0)!); // Yenita Sari
 const kabag1 = createActorFromEmployee(getEmployeeById(2)!); // Rendhi Mirad (Bagian I)

@@ -7,3 +7,12 @@ coverage/
 .env*
 !.env.example
 uploads/
+
+# PocketBase: program dan database lokal (berisi NIP asli), jangan di-commit
+pb/pocketbase.exe
+pb/pocketbase
+pb/pb_data/
+pb/pb_demo/
+
+# daftar akun lokal (berisi NIP dan sandi awal)
+akun-lokal.txt

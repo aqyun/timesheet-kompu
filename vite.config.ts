@@ -4,7 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  // PocketBase: data asli di 8090, data demo (mode demo) di 8091
+  const pocketbase = `http://127.0.0.1:${mode === 'demo' ? 8091 : 8090}`;
   return {
     plugins: [
       react(),
@@ -34,6 +36,7 @@ export default defineConfig(() => {
       },
     },
     server: {
+      proxy: {'/api': pocketbase, '/_': pocketbase},
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
