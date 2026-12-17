@@ -1,0 +1,71 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "logkerja-demo",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3000",
+        "--strictPort",
+        "--mode",
+        "demo"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "logkerja-asli",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3002",
+        "--strictPort"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "mockup",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        ".claude/serve_mockup.py"
+      ],
+      "port": 8790
+    },
+    {
+      "name": "pocketbase",
+      "runtimeExecutable": "pb/pocketbase.exe",
+      "runtimeArgs": [
+        "serve",
+        "--http=127.0.0.1:8090",
+        "--dir=pb/pb_data",
+        "--migrationsDir=pb/pb_migrations"
+      ],
+      "port": 8090
+    },
+    {
+      "name": "referensi-github",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        ".claude/referensi.mjs"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "pocketbase-demo",
+      "runtimeExecutable": "pb/pocketbase.exe",
+      "runtimeArgs": [
+        "serve",
+        "--http=127.0.0.1:8091",
+        "--dir=pb/pb_demo",
+        "--migrationsDir=pb/pb_migrations"
+      ],
+      "port": 8091
+    }
+  ]
+}

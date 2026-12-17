@@ -34,7 +34,8 @@ export function getInitialDefaultPassword(
   envDefaultPassword?: string
 ): string {
   const configured = typeof envDefaultPassword === 'string' ? envDefaultPassword.trim() : '';
-  if (configured.length >= MIN_PASSWORD_LENGTH) {
+  // development: sandi pendek boleh, supaya uji coba mudah
+  if (configured.length >= MIN_PASSWORD_LENGTH || (configured && process.env.NODE_ENV !== 'production')) {
     return configured;
   }
   const digits = normalizeNipInput(emp.nip);

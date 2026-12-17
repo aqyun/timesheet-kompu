@@ -72,7 +72,7 @@ const SESSION_SECRET = process.env.SESSION_SECRET
 
 const ENV_DEFAULT_PASSWORD = (process.env.DEFAULT_USER_PASSWORD ?? '').trim();
 const DEFAULT_PASSWORD_MODE: 'env' | 'nip8' =
-  ENV_DEFAULT_PASSWORD.length >= 8 ? 'env' : 'nip8';
+  ENV_DEFAULT_PASSWORD.length >= 8 || (ENV_DEFAULT_PASSWORD && process.env.NODE_ENV !== 'production') ? 'env' : 'nip8';
 
 const revokedJtis = new Set<string>();
 const usedResetJtis = new Set<string>();
@@ -856,7 +856,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1', () => {
     console.log(`LogKerja PKP server listening on http://0.0.0.0:${PORT}`);
   });
 }
