@@ -15,6 +15,7 @@ export type User = RecordModel & {
 };
 export type Tim = RecordModel & { nama: string; bagian: 'PPP' | 'PDHM' | 'TU'; ketua: string; plh: string };
 export type Libur = RecordModel & { pegawai: string; tanggal: string; jenis: string; ket: string };
+export type KerjaJarak = RecordModel & { pegawai: string; tanggal: string; jenis: 'WFH' | 'WFA'; ket: string };
 export type St = 'draf' | 'diajukan' | 'disetujui' | 'revisi';
 export type Kat = 'utama' | 'tambahan' | 'manajerial';
 export type Kg = {
@@ -55,20 +56,21 @@ export function bacaAturan(rows: RecordModel[]): Aturan {
 }
 
 export type Kantor = {
-  me: User; users: User[]; tim: Tim[]; aturan: Aturan; aturanRows: RecordModel[]; liburKantor: Libur[];
+  me: User; users: User[]; tim: Tim[]; aturan: Aturan; aturanRows: RecordModel[]; liburKantor: Libur[]; kerjaJarak: KerjaJarak[];
   byId: Map<string, User>; timById: Map<string, Tim>; muat: () => Promise<void>;
 };
 export async function muatKantor(meId: string) {
-  const [users, tim, aturanRows, liburKantor] = await Promise.all([
+  const [users, tim, aturanRows, liburKantor, kerjaJarak] = await Promise.all([
     pb.collection('users').getFullList<User>({ sort: 'name' }),
     pb.collection('tim').getFullList<Tim>({ sort: 'nama' }),
     pb.collection('aturan').getFullList(),
-    pb.collection('libur').getFullList<Libur>({ filter: 'pegawai = ""', sort: 'tanggal' })
+    pb.collection('libur').getFullList<Libur>({ filter: 'pegawai = ""', sort: 'tanggal' }),
+    pb.collection('kerja_jarak').getFullList<KerjaJarak>({ sort: '-tanggal' }).catch(() => [] as KerjaJarak[]) // kosong bila migrasi belum terpasang
   ]);
   const byId = new Map(users.map((u) => [u.id, u])), timById = new Map(tim.map((t) => [t.id, t]));
   // token yang sudah tidak berlaku dibalas daftar kosong oleh PocketBase, bukan galat
   if (!byId.has(meId)) throw { status: 401, response: { message: 'Sesi berakhir. Silakan masuk lagi.' } };
-  return { me: byId.get(meId)!, users, tim, aturan: bacaAturan(aturanRows), aturanRows, liburKantor, byId, timById };
+  return { me: byId.get(meId)!, users, tim, aturan: bacaAturan(aturanRows), aturanRows, liburKantor, kerjaJarak, byId, timById };
 }
 export const KantorCtx = createContext<Kantor>(null!);
 export const useKantor = () => useContext(KantorCtx);

@@ -4,8 +4,8 @@ import {
   BULAN, HARI, HARIL, addD, addM, dlabel, fmt, hariBulan, hariIni, jam, jam1, kerja, lemburCalc, lemburHari, m2d, m2t,
   mlabel, monday, pd, t2m, targetRentang
 } from '../hitung.ts';
-import { CAT, ST, fileUrl, keKg, namaTim, pb, pesan, petaLibur, useKantor, type Kat, type Kg, type Libur } from '../pb.ts';
-import { BadgeCheck, CalendarDays, CalendarRange, CalendarX, Clock, FileEdit, RotateCcw } from 'lucide-react';
+import { CAT, ST, fileUrl, keKg, lingkup, namaTim, pb, pesan, petaLibur, salahSatu, useKantor, type Kat, type Kg, type Libur } from '../pb.ts';
+import { BadgeCheck, CalendarDays, CalendarRange, CalendarX, CheckCheck, ClipboardCheck, Clock, FileEdit, RotateCcw } from 'lucide-react';
 import { Pilih, Tanggal, Jam } from '../kontrol.tsx';
 import { Hitung, Panah, diBawah, hariMinggu, kabarUbah, toast, useLuar } from '../ui.tsx';
 import { ke } from '../App.tsx';
@@ -39,8 +39,6 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
   const form0 = useRef('');
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [dimId, setDimId] = useState('');
-  const [mates, setMates] = useState<Kg[]>([]);
-  const [timSaja, setTimSaja] = useState(false);
   const sibuk = useRef(false);
 
   const muat = useCallback(async () => {
@@ -59,12 +57,9 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
     } catch (e) { toast(pesan(e)); }
   }, [me.id]);
   useEffect(() => { muat(); }, [muat]);
-  useEffect(() => {
-    pb.collection('kegiatan').getList(1, 40, { filter: pb.filter('pegawai != {:me} && status != "draf" && tanggal >= {:a}', { me: me.id, a: addD(hi, -14) }), sort: '-tanggal,-mulai' })
-      .then((r) => setMates(r.items.map(keKg))).catch(() => {});
-  }, [me.id, hi]);
 
   const off = useMemo(() => petaLibur(k.liburKantor, liburSaya), [k.liburKantor, liburSaya]);
+  const jarak = useMemo(() => Object.fromEntries(k.kerjaJarak.filter((x) => x.pegawai === me.id).map((x) => [x.tanggal, x.jenis])) as Record<string, string>, [k.kerjaJarak, me.id]);
   const offSaya = useMemo(() => new Set(liburSaya.map((l) => l.tanggal)), [liburSaya]);
   const byId = (id: string) => ev.find((x) => x.id === id)!;
   const dayEv = (d: string, ex?: string) => ev.filter((x) => x.tanggal === d && x.id !== ex).sort((a, b) => a.s - b.s);
@@ -339,6 +334,15 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
   const [drafOn, setDrafOn] = useState<{ left: number; top: number } | null>(null);
   const [lewati, setLewati] = useState<Set<string>>(new Set());
   const drafs = ev.filter((x) => x.status === 'draf').sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.s - b.s);
+  const [tunggu, setTunggu] = useState(0), [selesaiStaf, setSelesaiStaf] = useState(0);
+  const bawahan = useMemo(() => lingkup(k).semua.map((u) => u.id), [k]);
+  useEffect(() => {
+    if (!bawahan.length) { setTunggu(0); setSelesaiStaf(0); return; }
+    const hitung = () => pb.collection('kegiatan').getList(1, 1, { filter: 'status = "diajukan" && ' + salahSatu('pegawai', bawahan) }).then((r) => setTunggu(r.totalItems)).catch(() => {});
+    const hitungSelesai = () => pb.collection('kegiatan').getList(1, 1, { filter: 'status = "disetujui" && tanggal >= "' + hi.slice(0, 7) + '-01" && ' + salahSatu('pegawai', bawahan) }).then((r) => setSelesaiStaf(r.totalItems)).catch(() => {});
+    const semua = () => { hitung(); hitungSelesai(); };
+    semua(); addEventListener('lk:ubah', semua); return () => removeEventListener('lk:ubah', semua);
+  }, [bawahan]);
   const kurang = (x: Kg) => (!x.lembur ? '' : kerja(x.tanggal) && !x.lanjut && presM(x.tanggal) == null ? 'Presensi belum diisi' : !x.foto_lembur.length ? 'Foto timestamp belum ada' : '');
   const kirimDraf = async () => {
     const l = drafs.filter((x) => !lewati.has(x.id));
@@ -402,15 +406,15 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
   const pc = (m: number) => ((m - 7 * 60) / (12 * 60)) * 100, nowM = new Date().getHours() * 60 + new Date().getMinutes();
   const rows: [string, number, string][] = [['Tugas utama', sum(mev.filter((x) => x.kategori === 'utama')), 'var(--brand-500)'], ['Tugas tambahan', sum(mev.filter((x) => x.kategori === 'tambahan')), 'var(--c-06b6d4)'], ['Tugas manajerial', sum(mev.filter((x) => x.kategori === 'manajerial')), 'var(--c-c026d3)']];
   const mx = Math.max(1, ...rows.map((r) => r[1]));
-  const timku = me.tim, matesL = mates.filter((x) => !timSaja || k.byId.get(x.pegawai)?.tim === timku).slice(0, 5);
+
   const bukaHasil = (x: Kg) => { const u = x.url || (x.bukti[0] && fileUrl(x, x.bukti[0])); if (u) window.open(u, '_blank', 'noopener'); };
-  const TI_IKON = { r: <RotateCcw size={20} />, d: <FileEdit size={20} />, e: <CalendarX size={20} /> } as Record<string, ReactElement>;
-  const TI_AKSI: Record<string, string> = { r: 'Perbaiki', d: 'Kirim', e: 'Isi' };
+  const TI_IKON = { r: <RotateCcw size={20} />, d: <FileEdit size={20} />, e: <CalendarX size={20} />, p: <ClipboardCheck size={20} />, s: <CheckCheck size={20} /> } as Record<string, ReactElement>;
+  const TI_AKSI: Record<string, string> = { r: 'Perbaiki', d: 'Kirim', e: 'Isi', p: 'Putuskan', s: 'Lihat' };
   const ti = (c: string, n: number, title: string, det: string, d: string) => (
-    <button className={'ti ti-' + c} onClick={() => bukaHari(d)}>
+    <button className={'ti ti-' + c} onClick={() => (c === 'p' || c === 's' ? ke('persetujuan') : bukaHari(d))}>
       <span className="ic" aria-hidden="true">{TI_IKON[c]}<em>{n}</em></span>
       <span className="tx"><b>{title}</b><small>{det}</small></span>
-      <span className="aksi-t">{TI_AKSI[c]}<Panah /></span>
+      {<span className="aksi-t">{TI_AKSI[c]}<Panah /></span>}
     </button>
   );
 
@@ -463,14 +467,16 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
             {kpi('Bulan ini', sum(mev), lbr(bulanIni), tBl, <> <button className="link buka-calc" aria-haspopup="dialog" onClick={(e) => setCalc({ ym: hi.slice(0, 7), ...diBawah(e.currentTarget, 320) })}>Libur, cuti, dan jam kerja</button></>, 't-gold', <CalendarDays size={16} />)}
             <div className="card kpi t-green"><div className="kh"><span className="kico" aria-hidden="true"><BadgeCheck size={16} /></span><div className="lbl">Disetujui atasan</div>{mev.length > 0 && <span className="kpct">{Math.round((mev.filter((x) => x.status === 'disetujui').length / mev.length) * 100)}%</span>}</div><div className="val">{mev.filter((x) => x.status === 'disetujui').length} <small>dari {mev.length}</small></div><Bar p={mev.length ? (mev.filter((x) => x.status === 'disetujui').length / mev.length) * 100 : 0} pl={0} label={`${mev.filter((x) => x.status === 'disetujui').length} dari ${mev.length} kegiatan disetujui`} /><div className="foot"><span>kegiatan bulan ini</span></div></div>
           </div>
-          <div className="dash">
+          <div className="dash dash2">
+            <div className="dash-col">
             <div className="card todo-c">
               <h2>Perlu ditindaklanjuti</h2>
               <div id="todo">
+                {tunggu > 0 && ti('p', tunggu, 'Menunggu persetujuanmu', 'Kegiatan diajukan anggota ' + (me.peran === 'pimpinan' ? 'biro' : 'timmu'), hi)}
                 {rev.length > 0 && ti('r', rev.length, 'Diminta revisi', '“' + (rev[0].catatan || 'lihat catatan atasan') + '”', rev[0].tanggal)}
-                {drafs.length > 0 && ti('d', drafs.length, 'Draf belum dikirim', tanggalan(drafs.map((x) => x.tanggal)) + ', total ' + fmt(sum(drafs)), drafs[0].tanggal)}
+                {me.peran === 'pimpinan' ? (selesaiStaf > 0 && ti('s', selesaiStaf, 'Telah ditindaklanjuti', 'Kegiatan seluruh staf bulan ini sudah disetujui atasan masing-masing', hi)) : drafs.length > 0 && ti('d', drafs.length, 'Draf belum dikirim', tanggalan(drafs.map((x) => x.tanggal)) + ', total ' + fmt(sum(drafs)), drafs[0].tanggal)}
                 {miss.length > 0 && ti('e', miss.length, 'Hari kerja kosong', tanggalan(miss), miss[0])}
-                {!rev.length && !drafs.length && !miss.length && <p className="sub">Tidak ada yang tertunda.</p>}
+                {!tunggu && !rev.length && !drafs.length && !miss.length && <p className="sub">Semua sudah ditindaklanjuti. Tidak ada yang tertunda.</p>}
               </div>
             </div>
             <div className="card">
@@ -481,39 +487,27 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
               <div className="cal">
                 {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((x) => <div className="h" key={x}>{x}</div>)}
                 {Array.from({ length: 42 }, (_, i) => addD(monday(homeYM + '-01'), i)).map((d) => {
-                  const st = dayStatus(d), m = sum(dayEv(d)), tip = dlabel(d) + (m ? ', ' + fmt(m) : '') + (st ? ', ' + SN[st] : '') + (off[d] ? ', ' + off[d] : '');
+                  const st = dayStatus(d), m = sum(dayEv(d)), tip = dlabel(d) + (m ? ', ' + fmt(m) : '') + (st ? ', ' + SN[st] : '') + (off[d] ? ', ' + off[d] : '') + (jarak[d] ? ', ' + jarak[d] : '');
                   return <button key={d} className={['c', st, !kerja(d) && !st ? 'wk' : '', d.slice(0, 7) !== homeYM ? 'out' : '', d === hi ? 'today' : ''].join(' ')} title={tip} aria-label={tip} onClick={() => bukaHari(d)}>{pd(d).getDate()}</button>;
                 })}
               </div>
               <div className="legend" id="m-leg"><span style={{ '--c': 'var(--c-10b981)' } as CSSProperties}>Disetujui</span><span style={{ '--c': 'var(--c-3b82f6)' } as CSSProperties}>Diajukan</span><span style={{ '--c': 'var(--c-9ca3af)' } as CSSProperties}>Draf</span><span style={{ '--c': 'var(--c-f43f5e)' } as CSSProperties}>Revisi</span><span style={{ '--c': 'var(--c-f59e0b)' } as CSSProperties}>Kosong</span><span style={{ '--c': 'var(--brand-500)' } as CSSProperties}>Libur/cuti</span></div>
             </div>
+            </div>
+            <div className="dash-col">
             <div className="card">
-              <div className="cardhead"><h2>Hari ini</h2><span className="sub">{jam1(sum(td))} jam</span></div>
+              <div className="cardhead"><h2>Hari ini{jarak[hi] && <span className={'jrk ' + jarak[hi]} title={jarak[hi] === 'WFH' ? 'Bekerja dari rumah' : 'Bekerja dari mana saja'}>{jarak[hi]}</span>}</h2><span className="sub">{td.length} kegiatan, {jam1(sum(td))} jam</span></div>
               <div className="strip">{td.map((x) => <i key={x.id} className={x.kategori + (x.status === 'draf' ? ' dr' : '')} title={x.judul} style={{ left: pc(x.s) + '%', width: pc(x.e) - pc(x.s) + '%' }}></i>)}<u style={{ left: pc(nowM) + '%' }}></u></div>
               <div className="ticks"><span>07.00</span><span>10.00</span><span>13.00</span><span>16.00</span><span>19.00</span></div>
-              <div id="today-tl">
+              <div id="today-tl" className={td.length > 3 ? 'bisa-gulir' : undefined}>
                 {td.map((x) => <div className={'line ' + x.kategori} key={x.id}><div className="m"><span className="mono">{m2d(x.s)} – {m2d(x.e)}</span><span className={'pill p-' + x.status}>{ST[x.status]}</span></div><b>{x.judul}</b><small>{CAT[x.kategori]}, {fmt(x.e - x.s)}</small></div>)}
-                {!td.length && <p className="sub">Belum ada kegiatan.</p>}
+                {!td.length && <div className="kosong-hari"><span>Belum ada kegiatan hari ini.</span><button className="btn-ghost" onClick={catatCepat}>+ Catat sekarang</button></div>}
               </div>
             </div>
             <div className="card grow">
               <h2>Jam kamu bulan ini</h2>
               <div id="spread">{rows.map((r) => <div className="bar-row" key={r[0]}><span>{r[0]}</span><div className="bar"><i style={{ width: (r[1] / mx) * 100 + '%', background: r[2] }}></i></div><b className="mono">{jam1(r[1])} j</b></div>)}</div>
             </div>
-            <div className="card mid">
-              <div className="cardhead">
-                <h2>Log &amp; Output <button className="link" onClick={() => ke('log')}>Lihat semua</button></h2>
-                <div className="seg" role="group" aria-label="Cakupan kegiatan rekan">
-                  <button aria-pressed={!timSaja} onClick={() => setTimSaja(false)}>Semua biro</button><button aria-pressed={timSaja} onClick={() => setTimSaja(true)}>Tim saya</button>
-                </div>
-              </div>
-              <div id="mates">
-                {matesL.map((x) => { const u = k.byId.get(x.pegawai); return (
-                  <div className="mate" key={x.id}><div><b>{x.judul}</b><small>{u?.name}, {namaTim(k, u) || u?.jabatan}</small></div>
-                    <div className="r"><small className="mono">{x.tanggal === hi ? 'Hari ini' : pd(x.tanggal).getDate() + ' ' + BULAN[pd(x.tanggal).getMonth()]}</small> <span className={'pill p-' + x.status}>{ST[x.status]}</span>{(x.url || x.bukti.length > 0) && <> <button className="link" onClick={() => bukaHasil(x)}>Lihat hasil</button></>}</div></div>
-                ); })}
-                {!matesL.length && <p className="sub">Belum ada kegiatan rekan yang tercatat.</p>}
-              </div>
             </div>
           </div>
         </section>
@@ -541,7 +535,7 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
                   const l = dayEv(d), show = l.length > 3 ? l.slice(0, 2) : l, m = sum(l), st = dayStatus(d);
                   return (
                     <div key={d} className={['mcell', d.slice(0, 7) !== ym ? 'out' : '', st === 'miss' ? 'miss' : '', d === hi ? 'today' : ''].join(' ')} onClick={() => setTampil('day', d)}>
-                      <div className="mtop"><button className="mnum" aria-label={'Buka ' + dlabel(d)}>{pd(d).getDate()}</button><small>{m ? jam1(m) + ' j' : st === 'miss' ? 'kosong' : off[d] ? off[d].split(':')[0] : ''}</small></div>
+                      <div className="mtop"><button className="mnum" aria-label={'Buka ' + dlabel(d)}>{pd(d).getDate()}</button><small>{jarak[d] && <span className={'jrk ' + jarak[d]}>{jarak[d]}</span>}{m ? jam1(m) + ' j' : st === 'miss' ? 'kosong' : off[d] ? off[d].split(':')[0] : ''}</small></div>
                       {show.map((x) => <button key={x.id} data-id={x.id} className={`mc ${x.kategori} st-${x.status}`} title={`${m2d(x.s)} ${x.judul}, ${ST[x.status]}`} onClick={(e) => { e.stopPropagation(); bukaPop(x, false, `.mc[data-id="${x.id}"]`); }}><span>{m2d(x.s)} {x.judul}</span></button>)}
                       {l.length > 3 && <small className="more">{l.length - 2} lagi</small>}
                     </div>
@@ -559,6 +553,7 @@ export default function Pegawai({ view }: { view: 'beranda' | 'kalender' | 'cata
                     <div key={d} className={'dh' + (d === hi ? ' today' : '') + (d === focus && d !== hi ? ' picked' : '')} title="Buka tampilan hari" onClick={() => setTampil('day', d)}>
                       <span>{HARI[dd.getDay()]}</span><b>{dd.getDate()}</b>
                       <small className={!t && wajib && !off[d] ? 'zero' : ''}>{t ? fmt(t) : off[d] ? off[d].split(':')[0] : wajib ? 'belum terisi' : '—'}</small>
+                      {jarak[d] && <small className={'jrk ' + jarak[d]} title={jarak[d] === 'WFH' ? 'Bekerja dari rumah' : 'Bekerja dari mana saja'}>{jarak[d]}</small>}
                       {lj > 0 && <small className="otd">Lembur {lj} jam</small>}
                     </div>
                   );
