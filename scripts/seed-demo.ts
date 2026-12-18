@@ -80,6 +80,7 @@ try {
     }
   }
   anggota['Kabag PPP Contoh'] = { tim: '', tugas: ['Koordinasi liputan akhir tahun', 'Rapat pimpinan', 'Review laporan bagian'], atasan: 'Kepala Biro Contoh' };
+  anggota['Kepala Biro Contoh'] = { tim: '', tugas: ['Rapat koordinasi pimpinan', 'Arahan strategi komunikasi publik', 'Review capaian biro'], atasan: '' };
   anggota['Kabag PDHM Contoh'] = { tim: '', tugas: ['Rencana hubungan media', 'Rapat pimpinan', 'Review laporan bagian'], atasan: 'Kepala Biro Contoh' };
 
   // aturan jam dan libur kantor
@@ -99,10 +100,12 @@ try {
 
   const antre: Record<string, unknown>[] = [], presensi: Record<string, unknown>[] = [];
   const kosongPegawaiContoh = addD(senin, -6); // Selasa pekan lalu sengaja kosong
+  // semua akun demo (termasuk atasan dan pimpinan) punya satu hari kosong dan draf hari ini, supaya "Perlu ditindaklanjuti" terlihat di tiap peran
+  const AKUN_DEMO = ['Pegawai Contoh', 'Ketua Tim Contoh', 'Kasubbag TU Contoh', 'Kabag PPP Contoh', 'Kepala Biro Contoh', 'Admin TU Contoh'];
   for (const [nama, a] of Object.entries(anggota)) {
     for (const t of hariAntara(awal, hi)) {
-      if (cuti[nama]?.[t] || (nama === 'Pegawai Contoh' && t === kosongPegawaiContoh)) continue;
-      const r = acak(nama + t), pimpinan = nama.startsWith('Kabag');
+      if (cuti[nama]?.[t] || (AKUN_DEMO.includes(nama) && t === (nama === 'Pegawai Contoh' ? kosongPegawaiContoh : addD(senin, -5)))) continue;
+      const r = acak(nama + t), pimpinan = nama.startsWith('Kabag') || nama.startsWith('Kepala Biro');
       const blok: [string, string, string, string, boolean][] = []; // mulai, selesai, kategori, judul, lembur
       // jam resmi 07.30 sampai 16.00 (Jumat 16.30), istirahat 12.00 sampai 13.00; sebagian orang sering mulai 08.00
       const rajin = acak(nama + 'rajin'), jum = pd(t).getDay() === 5;
@@ -120,10 +123,11 @@ try {
       } else if (t < hi && acak(nama + 'w' + t) < 0.05 && !pimpinan) blok.push(['08:00', '12:00', 'utama', 'Liputan akhir pekan', true]);
 
       for (const [i, [s, e, kategori, judul, lembur]] of blok.entries()) {
-        const lalu = t < senin, revisi = nama === 'Pegawai Contoh' ? t >= addD(senin, -7) && lalu && i === 1 && acak(t + 'r') < 0.5 : lalu && t >= addD(senin, -7) && acak(nama + t + i) < 0.03;
-        let status = lalu ? 'disetujui' : t === hi ? (nama === 'Pegawai Contoh' ? 'draf' : 'diajukan') : 'diajukan';
+        const lalu = t < senin, revisi = nama === 'Pegawai Contoh' ? t >= addD(senin, -7) && lalu && i === 1 && acak(t + 'r') < 0.5 : !AKUN_DEMO.includes(nama) && lalu && t >= addD(senin, -7) && acak(nama + t + i) < 0.03;
+        let status = lalu ? 'disetujui' : t === hi ? (AKUN_DEMO.includes(nama) ? 'draf' : 'diajukan') : 'diajukan';
         if (nama === 'Pegawai Contoh' && t === addD(hi, -1) && i === 1) status = 'draf';
-        if (revisi) status = 'revisi';
+        if (nama.startsWith('Kepala Biro')) status = 'disetujui'; // tanpa atasan yang menyetujui
+        else if (revisi || (['Ketua Tim Contoh', 'Kasubbag TU Contoh', 'Kabag PPP Contoh', 'Admin TU Contoh'].includes(nama) && t === addD(senin, -3) && i === 0)) status = 'revisi'; // diminta revisi oleh atasannya
         const output = kategori === 'utama' && acak(nama + t + i + 'o') < 0.45;
         antre.push({
           pegawai: id[nama], tanggal: t, mulai: s, selesai: e, kategori, judul, lembur, status,

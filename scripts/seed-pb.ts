@@ -26,6 +26,8 @@ async function upsert(col: string, filter: string, data: Record<string, unknown>
   return ada ? pb.collection(col).update(ada.id, data) : pb.collection(col).create({ ...data, ...baru });
 }
 
+// pegawai biasa yang memegang kendali Admin TU: Zahra (55) dan Aisyah (18). Kasubbag TU (Jayadi, 5) lewat peran kasubbag.
+const ADMIN_TU_ID = [18, 55];
 // 1. pegawai tanpa relasi dulu
 const idPb = new Map<number, string>();
 for (const e of EMPLOYEES) {
@@ -34,7 +36,8 @@ for (const e of EMPLOYEES) {
     name: e.nama,
     jabatan: e.jabatan,
     peran: e.structuralRole === 'anggota' && TEAMS.some((t) => t.leadEmployeeId === e.id) ? 'ketua' : PERAN[e.structuralRole],
-    aktif: true
+    aktif: true,
+    admin_tu: ADMIN_TU_ID.includes(e.id) // Admin TU = pegawai biasa yang punya kendali kelola
   }, { password: sandiAwal, passwordConfirm: sandiAwal, wajib_ganti: true });
   idPb.set(e.id, r.id);
 }
