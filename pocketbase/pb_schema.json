@@ -1,0 +1,412 @@
+[
+  {
+    "id": "pbc_tim_logkerja",
+    "name": "tim",
+    "type": "base",
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.admin_tu = true",
+    "updateRule": "@request.auth.admin_tu = true",
+    "deleteRule": "@request.auth.admin_tu = true",
+    "fields": [
+      {
+        "id": "text1498331679",
+        "name": "nama",
+        "type": "text",
+        "required": true,
+        "max": 120
+      },
+      {
+        "id": "select1740077219",
+        "name": "bagian",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": [
+          "PPP",
+          "PDHM",
+          "TU"
+        ]
+      },
+      {
+        "id": "relation524135041",
+        "name": "ketua",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "cascadeDelete": false
+      },
+      {
+        "id": "relation563182723",
+        "name": "plh",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "cascadeDelete": false
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_tim_nama` ON `tim` (`nama`)"
+    ]
+  },
+  {
+    "id": "_pb_users_auth_",
+    "name": "users",
+    "type": "auth",
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.admin_tu = true",
+    "updateRule": "@request.auth.admin_tu = true || (id = @request.auth.id && @request.body.nip:changed = false && @request.body.name:changed = false && @request.body.jabatan:changed = false && @request.body.peran:changed = false && @request.body.atasan:changed = false && @request.body.tim:changed = false && @request.body.admin_tu:changed = false && @request.body.aktif:changed = false)",
+    "deleteRule": null,
+    "manageRule": "@request.auth.admin_tu = true",
+    "authRule": "aktif = true",
+    "passwordAuth": {
+      "enabled": true,
+      "identityFields": [
+        "nip"
+      ]
+    },
+    "fields": [
+      {
+        "id": "email3885137012",
+        "name": "email",
+        "type": "email",
+        "system": true,
+        "required": false
+      },
+      {
+        "id": "text1579384326",
+        "name": "name",
+        "type": "text",
+        "max": 255
+      },
+      {
+        "id": "text1496489706",
+        "name": "nip",
+        "type": "text",
+        "required": true,
+        "pattern": "^[0-9]{18}$"
+      },
+      {
+        "id": "text2491314772",
+        "name": "jabatan",
+        "type": "text",
+        "max": 200
+      },
+      {
+        "id": "select2995894884",
+        "name": "peran",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": [
+          "pegawai",
+          "ketua",
+          "kasubbag",
+          "kabag",
+          "pimpinan"
+        ]
+      },
+      {
+        "id": "relation2113497989",
+        "name": "atasan",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "cascadeDelete": false
+      },
+      {
+        "id": "relation730190997",
+        "name": "tim",
+        "type": "relation",
+        "collectionId": "pbc_tim_logkerja",
+        "maxSelect": 1,
+        "cascadeDelete": false
+      },
+      {
+        "id": "bool4059549438",
+        "name": "admin_tu",
+        "type": "bool"
+      },
+      {
+        "id": "bool3443592685",
+        "name": "aktif",
+        "type": "bool"
+      },
+      {
+        "id": "bool4032788105",
+        "name": "wajib_ganti",
+        "type": "bool"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
+      "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''",
+      "CREATE UNIQUE INDEX `idx_users_nip` ON `users` (`nip`)"
+    ]
+  },
+  {
+    "id": "pbc_kegiatan_logkerja",
+    "name": "kegiatan",
+    "type": "base",
+    "fields": [
+      {
+        "id": "relation2558744392",
+        "name": "pegawai",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "cascadeDelete": false,
+        "required": true
+      },
+      {
+        "id": "text3010091807",
+        "name": "tanggal",
+        "type": "text",
+        "required": true,
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "id": "text4062487825",
+        "name": "mulai",
+        "type": "text",
+        "required": true,
+        "pattern": "^([01]\\d|2[0-4]):[0-5]\\d$"
+      },
+      {
+        "id": "text1456489295",
+        "name": "selesai",
+        "type": "text",
+        "required": true,
+        "pattern": "^([01]\\d|2[0-4]):[0-5]\\d$"
+      },
+      {
+        "id": "text3357413904",
+        "name": "kategori",
+        "type": "text",
+        "max": 60
+      },
+      {
+        "id": "text282266467",
+        "name": "judul",
+        "type": "text",
+        "required": true,
+        "max": 200
+      },
+      {
+        "id": "text2068838414",
+        "name": "uraian",
+        "type": "text",
+        "max": 4000
+      },
+      {
+        "id": "bool4051319692",
+        "name": "lembur",
+        "type": "bool"
+      },
+      {
+        "id": "bool4047488559",
+        "name": "lanjut",
+        "type": "bool"
+      },
+      {
+        "id": "url4101391790",
+        "name": "url",
+        "type": "url"
+      },
+      {
+        "id": "file1116652113",
+        "name": "bukti",
+        "type": "file",
+        "maxSelect": 6,
+        "maxSize": 10485760,
+        "protected": true
+      },
+      {
+        "id": "file3266023893",
+        "name": "foto_lembur",
+        "type": "file",
+        "maxSelect": 4,
+        "maxSize": 10485760,
+        "mimeTypes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "protected": true
+      },
+      {
+        "id": "text1682580610",
+        "name": "kendala",
+        "type": "text",
+        "max": 2000
+      },
+      {
+        "id": "select2063623452",
+        "name": "status",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": [
+          "draf",
+          "diajukan",
+          "disetujui",
+          "revisi"
+        ]
+      },
+      {
+        "id": "text3997586853",
+        "name": "catatan",
+        "type": "text",
+        "max": 2000
+      },
+      {
+        "id": "relation1479507077",
+        "name": "oleh",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "cascadeDelete": false,
+        "required": false
+      },
+      {
+        "id": "autodate2990389176",
+        "name": "created",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": false
+      },
+      {
+        "id": "autodate3332085495",
+        "name": "updated",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": true
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX idx_kegiatan_pegawai_tanggal ON kegiatan (pegawai, tanggal)"
+    ],
+    "listRule": "pegawai = @request.auth.id || status = \"disetujui\" || (status != \"draf\" && ((pegawai.atasan = @request.auth.id || pegawai.atasan.atasan = @request.auth.id || pegawai.tim.plh = @request.auth.id) || @request.auth.peran = \"pimpinan\"))",
+    "viewRule": "pegawai = @request.auth.id || status = \"disetujui\" || (status != \"draf\" && ((pegawai.atasan = @request.auth.id || pegawai.atasan.atasan = @request.auth.id || pegawai.tim.plh = @request.auth.id) || @request.auth.peran = \"pimpinan\"))",
+    "createRule": "@request.body.pegawai = @request.auth.id && (@request.body.status = \"draf\" || @request.body.status = \"diajukan\") && @request.body.oleh:isset = false && @request.body.catatan:isset = false",
+    "updateRule": "(pegawai = @request.auth.id && (status = \"draf\" || status = \"revisi\" || status = \"diajukan\") && @request.body.pegawai:changed = false && @request.body.oleh:changed = false && @request.body.catatan:changed = false && (@request.body.status:isset = false || @request.body.status = \"draf\" || @request.body.status = \"diajukan\")) || (pegawai != @request.auth.id && (pegawai.atasan = @request.auth.id || pegawai.atasan.atasan = @request.auth.id || pegawai.tim.plh = @request.auth.id) && (status = \"diajukan\" || status = \"disetujui\" || (status = \"revisi\" && @request.body.status = \"diajukan\")) && @request.body.pegawai:changed = false && @request.body.tanggal:changed = false && @request.body.mulai:changed = false && @request.body.selesai:changed = false && @request.body.kategori:changed = false && @request.body.judul:changed = false && @request.body.uraian:changed = false && @request.body.lembur:changed = false && @request.body.url:changed = false && @request.body.kendala:changed = false && @request.body.bukti:changed = false && @request.body.lanjut:changed = false && @request.body.foto_lembur:changed = false && @request.body.oleh = @request.auth.id && (@request.body.status = \"disetujui\" || @request.body.status = \"diajukan\" || (@request.body.status = \"revisi\" && @request.body.catatan != \"\"))) || (pegawai = @request.auth.id && @request.auth.peran = \"pimpinan\" && status != \"disetujui\" && @request.body.status = \"disetujui\" && @request.body.pegawai:changed = false && @request.body.oleh:changed = false && @request.body.catatan:changed = false)",
+    "deleteRule": "pegawai = @request.auth.id && status = \"draf\""
+  },
+  {
+    "id": "pbc_libur_logkerja",
+    "name": "libur",
+    "type": "base",
+    "fields": [
+      {
+        "id": "relation2558744392",
+        "name": "pegawai",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "cascadeDelete": false,
+        "required": false
+      },
+      {
+        "id": "text3010091807",
+        "name": "tanggal",
+        "type": "text",
+        "required": true,
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "id": "text639797634",
+        "name": "jenis",
+        "type": "text",
+        "required": true,
+        "max": 40
+      },
+      {
+        "id": "text4095858452",
+        "name": "ket",
+        "type": "text",
+        "max": 120
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_libur ON libur (pegawai, tanggal)"
+    ],
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "((@request.body.pegawai = @request.auth.id) || (@request.auth.admin_tu = true && @request.body.pegawai = \"\")) && (@request.auth.admin_tu = true || @request.body.jenis != \"Libur nasional\")",
+    "updateRule": "((pegawai = @request.auth.id || (@request.auth.admin_tu = true && pegawai = \"\")) && @request.body.pegawai:changed = false) && (@request.auth.admin_tu = true || @request.body.jenis != \"Libur nasional\")",
+    "deleteRule": "pegawai = @request.auth.id || (@request.auth.admin_tu = true && pegawai = \"\")"
+  },
+  {
+    "id": "pbc_presensi_logkerja",
+    "name": "presensi",
+    "type": "base",
+    "fields": [
+      {
+        "id": "relation2558744392",
+        "name": "pegawai",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "cascadeDelete": false,
+        "required": true
+      },
+      {
+        "id": "text3010091807",
+        "name": "tanggal",
+        "type": "text",
+        "required": true,
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "id": "text4203034605",
+        "name": "masuk",
+        "type": "text",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      {
+        "id": "text2610927779",
+        "name": "pulang",
+        "type": "text",
+        "pattern": "^([01]\\d|2[0-4]):[0-5]\\d$"
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_presensi ON presensi (pegawai, tanggal)"
+    ],
+    "listRule": "pegawai = @request.auth.id || (pegawai.atasan = @request.auth.id || pegawai.atasan.atasan = @request.auth.id || pegawai.tim.plh = @request.auth.id) || @request.auth.peran = \"pimpinan\" || @request.auth.admin_tu = true",
+    "viewRule": "pegawai = @request.auth.id || (pegawai.atasan = @request.auth.id || pegawai.atasan.atasan = @request.auth.id || pegawai.tim.plh = @request.auth.id) || @request.auth.peran = \"pimpinan\" || @request.auth.admin_tu = true",
+    "createRule": "@request.body.pegawai = @request.auth.id || @request.auth.admin_tu = true",
+    "updateRule": "(pegawai = @request.auth.id || @request.auth.admin_tu = true) && @request.body.pegawai:changed = false",
+    "deleteRule": "pegawai = @request.auth.id || @request.auth.admin_tu = true"
+  },
+  {
+    "id": "pbc_aturan_logkerja",
+    "name": "aturan",
+    "type": "base",
+    "fields": [
+      {
+        "id": "text1289152093",
+        "name": "kunci",
+        "type": "text",
+        "required": true,
+        "max": 60
+      },
+      {
+        "id": "json2940942310",
+        "name": "nilai",
+        "type": "json",
+        "required": true,
+        "maxSize": 20000
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_aturan ON aturan (kunci)"
+    ],
+    "listRule": "@request.auth.id != \"\"",
+    "viewRule": "@request.auth.id != \"\"",
+    "createRule": "@request.auth.admin_tu = true",
+    "updateRule": "@request.auth.admin_tu = true",
+    "deleteRule": "@request.auth.admin_tu = true"
+  }
+]

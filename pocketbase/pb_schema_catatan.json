@@ -1,0 +1,53 @@
+[
+  {
+    "id": "pbc_catatan_logkerja",
+    "name": "catatan_perubahan",
+    "type": "base",
+    "listRule": "@request.auth.admin_tu = true",
+    "viewRule": "@request.auth.admin_tu = true",
+    "createRule": "@request.auth.admin_tu = true && @request.body.oleh = @request.auth.id",
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "text3208210256",
+        "name": "id",
+        "type": "text",
+        "system": true,
+        "primaryKey": true,
+        "required": true,
+        "min": 15,
+        "max": 15,
+        "pattern": "^[a-z0-9]+$",
+        "autogeneratePattern": "[a-z0-9]{15}"
+      },
+      {
+        "id": "relation_catatan_oleh",
+        "name": "oleh",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "required": true
+      },
+      {
+        "id": "text_catatan_aksi",
+        "name": "aksi",
+        "type": "text",
+        "required": true,
+        "max": 200
+      },
+      {
+        "id": "text_catatan_detail",
+        "name": "detail",
+        "type": "text",
+        "max": 2000
+      },
+      {
+        "id": "autodate_catatan_created",
+        "name": "created",
+        "type": "autodate",
+        "onCreate": true
+      }
+    ]
+  }
+]

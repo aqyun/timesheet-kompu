@@ -1,0 +1,62 @@
+[
+  {
+    "id": "pbc_kerja_jarak_logkerja",
+    "name": "kerja_jarak",
+    "type": "base",
+    "listRule": "pegawai = @request.auth.id || (pegawai.atasan = @request.auth.id || pegawai.atasan.atasan = @request.auth.id || pegawai.tim.plh = @request.auth.id) || @request.auth.peran = \"pimpinan\" || @request.auth.admin_tu = true",
+    "viewRule": "pegawai = @request.auth.id || (pegawai.atasan = @request.auth.id || pegawai.atasan.atasan = @request.auth.id || pegawai.tim.plh = @request.auth.id) || @request.auth.peran = \"pimpinan\" || @request.auth.admin_tu = true",
+    "createRule": "@request.auth.admin_tu = true",
+    "updateRule": "@request.auth.admin_tu = true && @request.body.pegawai:changed = false",
+    "deleteRule": "@request.auth.admin_tu = true",
+    "fields": [
+      {
+        "id": "text3208210256",
+        "name": "id",
+        "type": "text",
+        "system": true,
+        "primaryKey": true,
+        "required": true,
+        "min": 15,
+        "max": 15,
+        "pattern": "^[a-z0-9]+$",
+        "autogeneratePattern": "[a-z0-9]{15}"
+      },
+      {
+        "id": "relation_kj_pegawai",
+        "name": "pegawai",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "required": true,
+        "cascadeDelete": true
+      },
+      {
+        "id": "text_kj_tanggal",
+        "name": "tanggal",
+        "type": "text",
+        "required": true,
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "id": "select_kj_jenis",
+        "name": "jenis",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": [
+          "WFH",
+          "WFA"
+        ]
+      },
+      {
+        "id": "text_kj_ket",
+        "name": "ket",
+        "type": "text",
+        "max": 120
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_kerja_jarak ON kerja_jarak (pegawai, tanggal)"
+    ]
+  }
+]

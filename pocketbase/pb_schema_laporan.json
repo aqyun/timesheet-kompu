@@ -1,0 +1,110 @@
+[
+  {
+    "id": "pbc_laporan_logkerja",
+    "name": "laporan",
+    "type": "base",
+    "listRule": "dari = @request.auth.id || (ke = @request.auth.id && status != \"draf\")",
+    "viewRule": "dari = @request.auth.id || (ke = @request.auth.id && status != \"draf\")",
+    "createRule": "@request.body.dari = @request.auth.id && (@request.body.status = \"draf\" || @request.body.status = \"diajukan\") && @request.body.balasan:isset = false",
+    "updateRule": "(dari = @request.auth.id && status != \"disetujui\" && @request.body.dari:changed = false && @request.body.ke:changed = false && @request.body.unit:changed = false && @request.body.dari_tgl:changed = false && @request.body.sampai_tgl:changed = false && @request.body.balasan:changed = false && (@request.body.status:isset = false || (@request.body.status = \"draf\" || @request.body.status = \"diajukan\"))) || (ke = @request.auth.id && status = \"diajukan\" && @request.body.dari:changed = false && @request.body.ke:changed = false && @request.body.unit:changed = false && @request.body.dari_tgl:changed = false && @request.body.sampai_tgl:changed = false && @request.body.baris:changed = false && @request.body.umum:changed = false && (@request.body.status = \"disetujui\" || (@request.body.status = \"revisi\" && @request.body.balasan != \"\")))",
+    "deleteRule": "dari = @request.auth.id && status = \"draf\"",
+    "fields": [
+      {
+        "id": "text3208210256",
+        "name": "id",
+        "type": "text",
+        "system": true,
+        "primaryKey": true,
+        "required": true,
+        "min": 15,
+        "max": 15,
+        "pattern": "^[a-z0-9]+$",
+        "autogeneratePattern": "[a-z0-9]{15}"
+      },
+      {
+        "id": "text_laporan_unit",
+        "name": "unit",
+        "type": "text",
+        "required": true,
+        "max": 120
+      },
+      {
+        "id": "relation_laporan_dari",
+        "name": "dari",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "required": true
+      },
+      {
+        "id": "relation_laporan_ke",
+        "name": "ke",
+        "type": "relation",
+        "collectionId": "_pb_users_auth_",
+        "maxSelect": 1,
+        "required": true
+      },
+      {
+        "id": "text_laporan_dari_tgl",
+        "name": "dari_tgl",
+        "type": "text",
+        "required": true,
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "id": "text_laporan_sampai_tgl",
+        "name": "sampai_tgl",
+        "type": "text",
+        "required": true,
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+        "id": "select_laporan_status",
+        "name": "status",
+        "type": "select",
+        "required": true,
+        "maxSelect": 1,
+        "values": [
+          "draf",
+          "diajukan",
+          "disetujui",
+          "revisi"
+        ]
+      },
+      {
+        "id": "json_laporan_baris",
+        "name": "baris",
+        "type": "json",
+        "maxSize": 500000
+      },
+      {
+        "id": "text_laporan_umum",
+        "name": "umum",
+        "type": "text",
+        "max": 4000
+      },
+      {
+        "id": "text_laporan_balasan",
+        "name": "balasan",
+        "type": "text",
+        "max": 2000
+      },
+      {
+        "id": "json_laporan_riwayat",
+        "name": "riwayat",
+        "type": "json",
+        "maxSize": 200000
+      },
+      {
+        "id": "autodate_laporan_updated",
+        "name": "updated",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": true
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX idx_laporan ON laporan (dari, unit, dari_tgl, sampai_tgl)"
+    ]
+  }
+]
